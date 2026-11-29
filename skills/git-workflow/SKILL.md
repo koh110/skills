@@ -15,7 +15,7 @@ description: 'Git repositoryとGitHub deliveryでcontext確認、branch/worktree
 
 # Git Workflow
 
-このskillはGit操作そのもののportableな安全contractを定義します。GitHubのIssue/Project/PR deliveryが関係する場合は、同じpackage内の`references/github-pr-workflow.md`を追加で読みます。PR/Issueのtitle・body/commentのfile-based作成・更新・read-backも同referenceで扱い、body hygieneを別のtop-level skillへ分割しません。GitHub lifecycleを別のtop-level skillへ分割せず、Gitのlocal mechanicsとremote deliveryを一つのworkflow packageとして扱います。
+このskillはGit操作そのもののportableな安全contractを定義します。GitHub操作では、まずscenarioを選びます。**既存PR 1件のdirect merge/deployだけ**で、このtaskがcode/PR metadataを追加編集しない場合は`references/merge-and-deploy-fast-path.md`だけを追加で読み、`github-pr-workflow.md`全体を読みません。対象PR自体にコード変更が含まれていても、taskが新しいcode/metadata編集を求めていなければこの条件を満たします。**明示的なauto-merge有効化**はdirect mergeとは別操作なので、`github-pr-workflow.md`の`Enable Auto-Merge` sectionだけを追加で読みます。PR/Issueの作成・本文更新、CI failure、Issue/Project intake、複数PR fan-inなどは同referenceの該当sectionだけを読みます。GitHub lifecycleは同じworkflow package内に保ちますが、別scenarioのprocedureを重ねて適用しません。
 
 次の設定は、このskillが全repositoryに一律で固定するものではなく、repository/user policyまたはruntime adapterで決めます。
 
@@ -25,21 +25,21 @@ description: 'Git repositoryとGitHub deliveryでcontext確認、branch/worktree
 - commit署名失敗時にunsigned commitを許可するか
 - 既存PRを別branchへ分割してよいか
 
-ただし、適用されるpolicyを読み、作業場所とbranchを選ぶこと自体はGit Workflowの必須preflightです。現在のcwdがroot checkoutであることだけを理由に、そこを作業場所として選んではいけません。
+適用されるpolicyを読むことはすべてのGitHub操作で必須です。一方、作業場所やlocal branch/worktreeを選ぶのはlocal file/branch writeがある場合だけです。既存PRへのremote-only read/mergeにはlocal checkoutを作らず、mergeのためだけにworktreeを用意しません。local code変更が必要な場合は、現在のcwdがroot checkoutであることだけを理由にそこを作業場所として選ばず、policyに沿ったworktreeを用意します。
 
 ## Choose the working checkout
 
-最初のwriteより前に、repository/user policyを適用し、作業用checkoutとbranchを選びます。
+最初の**local file/branch write**より前に、repository/user policyを適用し、必要な作業用checkoutとbranchを選びます。既存PRへのremote-only read/mergeでlocal code editがない場合、mergeのためだけにworktreeを作らず、explicit `--repo`とremote PR metadataを使います。deploy wrapperがclean checkoutを要求する場合だけ、deploy手順の条件に従ってcheckoutを用意します。
 
 - policyが専用linked worktreeを求める場合は必ず従い、branch作成や編集を始める前に用意する。
 - policyが指定していない場合も、独立したcode changeや並行作業では専用linked worktreeを既定にする。primary checkoutを使うのは、user/repository policyが許可し、隔離が不要と判断できる場合に限る。
 - `git switch -c` は現在のcheckout上でbranchを作るだけで、作業場所を分離しない。primary checkoutから隔離する場合は `git worktree add` を使う。
 - primary checkoutに既存変更がある場合、それをstash/reset/branch-switchで片付けない。同じ作業の継続としてそのcheckoutを使うことが明示的に許可されている場合を除き、独立作業用の専用worktreeを検証したbaseから作る。誤ったcheckoutですでに編集した場合は、`Recover edits from the wrong checkout` の手順で移し、両方のstatus/diffを確認する。
-- 最初のwrite前にrepository root、選択したworktree path、branch、HEAD、statusを確認する。
+- 最初のlocal file/branch mutation前に、repository root、選択したworktree path、branch、HEAD、statusを確認する。remote-only PR read/mergeではlocal checkout preflightを行わない。
 
 ## Inspect context
 
-Git操作の前に、少なくとも次を確認します。
+local Git mutationの前に、少なくとも次を確認します。remote-only PR mergeはlocal worktreeの状態に依存しないため、`references/merge-and-deploy-fast-path.md`のtarget/head/check確認を使い、local checkout preflightを重複させません。
 
 ```bash
 repo_root=$(git rev-parse --show-toplevel)
