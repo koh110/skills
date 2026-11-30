@@ -16,6 +16,7 @@ node <このskillのdirectory>/scripts/check.ts [files...]
 - 既存fileでは最初に`--check`を実行し、write-format後のbaseとの差分も確認する。formatterが引用符・セミコロン・改行など既存範囲まで一括変更する場合、そのformat-only churnを機能変更へ混ぜない。format-only変更として分離するか、baseとcandidateの差分を確認して対象変更だけを残す。`--check`のfailureは既存baselineとcandidate側の新規差分を区別し、未整形baselineをcleanと報告しない
 - projectにlint/format設定(`vite.config.*` の `lint`/`fmt`、oxlint/oxfmt、eslint/prettier/biome/dprintの設定ファイル、またはそれらのpackageへの依存)がある場合はproject設定を優先する。vp以外のtoolの場合はscriptがその旨を表示してskipするので、projectのscriptでlint/formatを実行する
 - project設定が無い場合はskillの設定(`lint/oxfmt.json`、`lint/oxlint.json`、`lint/plugin.mjs`)を使う
+- formatterを直接path実行できない実行環境では、`npm exec -- vp fmt --check <files>` のようにprojectのnpm経由で呼び出す。base既存かcandidate新規かを切り分けるには、`git show <base>:<path>` でbase版を一時directoryへ書き出し、同一checkerでbase/candidate双方を流してflagされるfile集合を比較する。未変更fileもflagされる場合はrepo全体の既存条件、新規fileがflagされない場合はcandidate側の追加差分なしと報告する
 - code style(引用符、セミコロン、関数定義の形式、arrow functionの書き方、変数化)と、lintで検出できるルール(class、import path、forEach、`process.env`、`describe`、引数parser、`interface`、type assertion、返り値の型、`any`、filterの `is`)は文章で定義せず、skillのlint設定を正とする。対応ruleは `lint/oxlint.json` を参照
 - errorはすべて修正する。warn(`js-skill/no-single-use-variable`、`js-skill/no-filter-type-predicate`)は判断を伴うため、該当箇所を見直し、残す場合は理由を説明できる状態にする
 - disable commentでerrorを抑制してよいのは、外部ライブラリの型定義が不完全な場合など正当な理由があるときだけとし、理由をコメントに明記する
