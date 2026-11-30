@@ -39,4 +39,4 @@ Issue本文・comment・log等のdurable recordへ診断情報を保存する際
 
 ## 外部mutationの再実行
 
-designが「externalなplace / create / post」を行う場合、re-execution時に既存対象を検出してskipする条件を持たせる。providerのidempotencyに委譲する場合は、keyのscope・有効期間・衝突時の挙動を検証済みで記録する。未検証のprovider guaranteeを重複防止の根拠にしない。
+designが「externalなplace / create / post」を行う場合、re-execution時に既存対象を検出してskipする条件を持たせる。providerのidempotencyに委譲する場合は、keyのscope・有効期間・衝突時の挙動を検証済みで記録する。未検証のprovider guaranteeを重複防止の根拠にしない。途中失敗した試行の再実行は、この検出条件またはユーザーの明示確認のどちらかを必須とし、無確認のblind re-runをdefaultにしない。
