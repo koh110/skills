@@ -221,7 +221,7 @@ destructive cleanupでは、read-only snapshotだけを根拠に即削除しま�
 
 worktreeを削除する場合は、可能なら一度 `git worktree move` でquarantineし、移動後にもstatusとidentityを再確認してからremoveします。local branch削除はsafe delete (`git branch -d`) を使い、失敗したらforceへ自動昇格しません。
 
-remote branch削除は明示されたworkflowでのみ行います。
+PR merge evidenceとcompletion evidenceを保存した後、作成したworktreeは放置せずremoveする。未merge PRのworktree削除は明示されたworkflow（branch rollback計画を含む）でのみ行う。
 
 ## Completion evidence
 
