@@ -24,6 +24,10 @@ training knowledgeだけを根拠にcurrentな外部contractを固定しませ�
 
 技術制約を未検証のまま回避architectureへ固定しないでください。
 
+## 現行実装の実測基準点
+
+drill-down の「現行実装/観測事実」節は、push 対象にする exact head（origin を fetch 後の main）で実測する。session 内の要約・古い checkout からの事実をそのまま引用しない。type 名・export・常量は rename され得るため、引用前に現 head の grep/read で確認する。すでに提出済みの文書と事実が食い違ったら、置き換える側の本文に新旧と測定 head を明記する。
+
 ## 既存capabilityの再利用
 
 外部packageや新componentを提案する前に、現在のdependency構成が同じcapabilityを提供していないか、公開API・type definition・公式docsから確認する。既存versionで足りるcapabilityへ新しいpackageやwrapperを追加しない。
