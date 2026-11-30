@@ -22,3 +22,11 @@ training knowledgeだけを根拠にcurrentな外部contractを固定しませ�
 - 実装時判断へ保留する場合は、候補・判断基準・調査方法をspecへ残す。
 
 技術制約を未検証のまま回避architectureへ固定しないでください。
+
+## 既存capabilityの再利用
+
+外部packageや新componentを提案する前に、現在のdependency構成が同じcapabilityを提供していないか、公開API・type definition・公式docsから確認する。既存versionで足りるcapabilityへ新しいpackageやwrapperを追加しない。
+
+## Durable recordとsecret
+
+Issue本文・comment・log等のdurable recordへ診断情報を書き込むdesignでは、secret値のコピー可否をdesign decisionとして明示する。秘密の参照（source path・コマンド・id）だけで足りるかを確認してから、値の永続化を仕様へ入れる。

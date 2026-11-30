@@ -28,8 +28,9 @@ description: '新規機能やarchitectureの実装前に、materialな曖昧さ�
 3. **Decision boundary**: reversibleな局所判断はassumptionとして明記できる。product/design/security/data semanticsなど、結果が長く残る複数案はユーザー決定として残す。
 4. **Canonical spec**: Inputs/Outputs、Data Model、Interface、Error Handling、Non-functional Requirements、Out of Scope、Acceptance Criteria、Assumptionsを文書化する。
 5. **Technical verification**: 外部service/API/runtime capabilityに依存する方式は、仕様へ固定する前に実現可能性を検証する。詳細は [references/technical-investigation.md](references/technical-investigation.md)。
-6. **Adversarial review**: reviewが要求される場合、spec単体で実装できるかを独立contextで検査する。contractは [references/adversarial-review.md](references/adversarial-review.md)。
-7. **Handoff**: material decisionとrequired reviewが閉じたcanonical specを実装入力にする。
+6. **Lifecycle / migration pitfall check**: runtime境界・process lifecycle、component追加・移行・削除が関わる設計は、参照先のpitfall確認をspecの決定として扱う。詳細は [references/runtime-boundary-and-lifecycle.md](references/runtime-boundary-and-lifecycle.md) と [references/migration-and-removal.md](references/migration-and-removal.md)。
+7. **Adversarial review**: reviewが要求される場合、spec単体で実装できるかを独立contextで検査する。contractは [references/adversarial-review.md](references/adversarial-review.md)。
+8. **Handoff**: material decisionとrequired reviewが閉じたcanonical specを実装入力にする。
 
 ## Question Categories
 
@@ -56,6 +57,8 @@ canonical specは少なくとも次を満たします。
 - [ ] 永続dataがある場合、data model/schemaが確定している
 - [ ] 技術stackとruntimeが確定している
 - [ ] 外部service/API/runtime capabilityのmaterialな前提が検証されている
+- [ ] operational shape（resident / periodic / per-invocation）とparent/child所有権、clock semanticsが確定している
+- [ ] component追加・削除・migrationが既存exports / call sites / intermediate statesへ与える影響を確認している
 - [ ] 主要なerror/edge caseの挙動が定義されている
 - [ ] Out of Scopeが明記されている
 - [ ] 検証可能なAcceptance Criteriaが列挙されている
