@@ -19,7 +19,9 @@ node <このskillのdirectory>/scripts/check.ts [files...]
 - code style(引用符、セミコロン、関数定義の形式、arrow functionの書き方、変数化)と、lintで検出できるルール(class、import path、forEach、`process.env`、`describe`、引数parser、`interface`、type assertion、返り値の型、`any`、filterの `is`)は文章で定義せず、skillのlint設定を正とする。対応ruleは `lint/oxlint.json` を参照
 - errorはすべて修正する。warn(`js-skill/no-single-use-variable`、`js-skill/no-filter-type-predicate`)は判断を伴うため、該当箇所を見直し、残す場合は理由を説明できる状態にする
 - disable commentでerrorを抑制してよいのは、外部ライブラリの型定義が不完全な場合など正当な理由があるときだけとし、理由をコメントに明記する
-- checkerがnonzeroで失敗した場合は、同一configuration・同一tracked-file listを使い、clean base worktreeとcandidateの双方で実行する。診断はline/columnの差を無視し、(file, rule, message)単位で比較する。candidateのuntracked fileも確認し、candidate-only diagnosticを解消する。baseとcandidateがともにnonzeroならbaseline debtとcandidate deltaを分けて報告し、lint gateをcleanとは報告しない
+- checkerがnonzeroで失敗した場合は、同一configuration・同一tracked-file listを使い、clean base worktreeとcandidateの双方で`--check`を付けて実行する。lint診断はline/columnを除いた(file, severity, rule, message)単位の件数で比較し、formatter issueはfile path集合で比較する。candidateにのみ存在するuntracked fileはcandidate側の検査対象へ明示的に含め、全行をadded linesとして扱う。
+- baseとcandidateに同じdiagnostic keyがある場合も、新規diff hunk上の診断はbaseline一致に埋もれるため、candidate診断のfile/lineがcandidate diffのadded line範囲に該当するものをadded-line diagnosticsとして別途集計する。candidate-only diagnostics、added-line diagnostics、candidate-only formatter pathsを分類し、candidate-only errorとadded-line errorは解消する。added-line warningは個別に確認・分類し、formatterのcandidate-only pathsも解消する。
+- baseとcandidateがともにnonzeroの場合はbaseline debtとcandidate deltaを分けて報告し、lint/format gateをcleanと報告しない。
 - projectにvite-plusが無い場合、scriptは `npx -p vite-plus@1 vp` で取得する(`npx vp` はplaceholder packageを実行してしまうので使わない)。sandboxで `~/.npm/_npx` に書けず失敗した場合はsandbox外で再実行する
 
 ## Environment Variables
