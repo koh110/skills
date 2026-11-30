@@ -54,6 +54,7 @@ git worktree list
 - `git_dir == common_dir`: primary/root checkoutにいる。
 - worktreeのpathや作成元（human、IDE、agent harness）から状態を推測せず、Git metadataをauthoritativeにする。
 - 判定と `git worktree list` が矛盾する場合はwrite operationを止め、path/Git stateを再確認する。
+- 削除・置換のcall site確認で `git grep` だけを使うとtracked fileのみ対象になり、worktree内の未commit・未追跡fileを検証から取りこぼす。意味検証に必要な検索は `git grep --untracked` を使い、ignore対象を黙って除外しない。
 - 新しく作る worktree は、用途を問わず local branch を付ける。編集、test、release preflight、post-merge 検証、read-only review のいずれでも `--detach`、raw SHA 単独、remote-tracking ref 単独の指定で detached HEAD を作らない。
 
 ## Resolve the target base
@@ -157,6 +158,8 @@ git branch --show-current
 
 commit signingのfallback可否はpolicyで決めます。このskillは署名failureを自動的にunsigned commitへ変換しません。
 
+automation（patch tool、生成script）で既存fileへ適用したcommitは、tree hashで変更対象を照合し、レビューした差分とcommit内容が一致しているか確認する。`git diff --cached` の表示ではなく、`git rev-parse HEAD^{tree}` と対象path集合で検証する。
+
 ## Rebase / merge conflict
 
 conflict時はzero-guessingを優先します。
@@ -217,6 +220,8 @@ destructive cleanupでは、read-only snapshotだけを根拠に即削除しま�
 `git clean` や `git branch -D` をdefault cleanupにしません。
 
 worktreeを削除する場合は、可能なら一度 `git worktree move` でquarantineし、移動後にもstatusとidentityを再確認してからremoveします。local branch削除はsafe delete (`git branch -d`) を使い、失敗したらforceへ自動昇格しません。
+
+PR merge evidenceとcompletion evidenceを保存した後、作成したworktreeは放置せずremoveする。未merge PRのworktree削除は明示されたworkflow（branch rollback計画を含む）でのみ行う。
 
 remote branch削除は明示されたworkflowでのみ行います。
 

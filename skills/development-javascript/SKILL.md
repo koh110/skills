@@ -41,6 +41,7 @@ node <このskillのdirectory>/scripts/check.ts [files...]
 
 - 使い捨てのスクリプトを作成・実行する場合は最新バージョンのNode.jsを利用する
 - 一時的な自動化でもPythonやBashでの実装を禁じる
+- 削除・変更対象の特定や日付のような文字列リテラルの検索は、scratchに `.js` / `.cjs` を書いて実行し、照合は文字列・ASTレベルで行う。regexはidentifier・コメント・string内の occurrence を区別できず、日本語identifier等の非ASCII文字列は transportや転記で壊れることがある。壊れたtokenを「修正」して検索せず、literalな対象を確定してから照合する
 
 ## npm Guidelines
 
