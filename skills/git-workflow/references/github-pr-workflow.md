@@ -1,8 +1,8 @@
 # GitHub Delivery Reference
 
-このreferenceは、`git-workflow` packageに統合されたGitHub deliveryの詳細手順です。GitHub Issue/Project/PRを扱うときだけ読み、通常のlocal Git操作では読みません。Issue起点、既存PR更新、scope recoveryを別skillへ分けず、同じdelivery lifecycleのscenario gateとして扱います。
+このreferenceは、`git-workflow` packageに統合されたGitHub deliveryの詳細手順です。今回のtaskにPR作成/更新、Issue/Project intake、CI failure、複数PR fan-inがある場合は該当sectionだけを読みます。明示的なauto-merge有効化は`Enable Auto-Merge` sectionだけを読みます。既存PR 1件のdirect merge/deployのみで、今回のtaskがcode/PR metadataを編集しない場合は`merge-and-deploy-fast-path.md`を使い、この詳細reference全体を読み込まないでください。
 
-PR操作はGit操作から独立した作業ではありません。親skillで確定したcandidate、base、head、worktreeを維持したまま、Issue/Project intake、PRの作成・更新、CI確認、merge判断へ進みます。このreferenceを別の完全な手順として併用し、branchやcommit手順を二重適用しないでください。
+PR操作はGit操作から独立した作業ではありません。親skillで確定したcandidate、base、headを維持します。複数scenarioが含まれる場合も必要なsectionだけを使い、このreferenceを別の完全な手順として重ねてbranchやcommit手順を二重適用しないでください。
 
 ## Delivery state model
 
@@ -403,55 +403,35 @@ This keeps the workflow grounded in real execution without inventing local succe
 
 ## 4. Merging
 
-**Explicit approval gate:** Creating a PR, passing review, or being asked to release/deploy does not authorize merging. Do not run any merge command unless the user explicitly approves merging the named PR (for example, “PR #30をmergeして”). If the user asks only to release/deploy, keep the PR state unchanged and use the repository's approved post-merge release path only after an explicit merge approval or an already-merged commit is confirmed. After any merge mutation, re-read the PR state and report the exact merge commit.
+既存PR 1件の明示的なmerge/deploy依頼は`merge-and-deploy-fast-path.md`を使います。PR作成、CI failure対応、複数PR fan-inなど別scenarioの確認を追加しません。
 
-**Merge method:** Use rebase when neither the user nor repository policy names a method. Pass the method explicitly in every merge command. If rebase is unavailable or disallowed by repository policy, stop and ask; do not silently fall back to squash or a merge commit. Use squash or a merge commit only when explicitly requested.
+- 適用されるrepository/user policyを一度確認し、required gateを省略しない。merge methodはユーザー指定がpolicyで許されればそれを使い、指定がなければpolicyの必須方式、次にrebaseを既定とする。方式がpolicyと衝突するか利用できない場合は停止する。
+- direct mergeは、対象PRのmergeが明示依頼され、確認済みhead SHAを`--match-head-commit`で固定できる場合だけ行う。
+- merge queueが必須でCLI/APIがqueue投入またはauto-merge有効化を暗黙に行う場合は、遅延操作の別個の明示依頼がない限り実行しない。queue状態はmerge完了ではなく、実際の`mergedAt`とexact `mergeCommit`をread-backするまでdeployしない。
+- `--auto`によるauto-merge有効化、`--admin`、remote branch削除、local worktree cleanupも別操作であり、対象を示す明示依頼なしに実行しない。deployだけの依頼からmerge許可を推測しない。
 
-**With gh (only after explicit approval for the named PR):**
+### Enable Auto-Merge (`gh api graphql`)
 
-```bash
-# Re-read the exact target immediately before mutation.
-gh pr view -R <owner/repo> <number> --json url,state,headRefName,headRefOid,baseRefName,mergeable,mergeStateStatus
+このGraphQL mutationは、ユーザーが**対象PRのauto-merge有効化**を明示的に依頼した場合だけ実行する。通常の「mergeして」という依頼、review通過、deploy依頼から遅延mergeの許可を推測しない。明示された場合は対象PRを確認し、直接mergeと同じmerge method選択ルール（ユーザー指定がpolicyで許されればそれ、未指定ならpolicy必須方式、どちらもなければREBASE）を適用する。required checks/reviewsは迂回せず、GitHubのgateが通るまでmergeを待つ。
 
-# Use rebase by default; if repository policy disallows it, stop and ask.
-gh pr merge -R <owner/repo> <number> --rebase
-```
-
-`--auto` is also a merge mutation and requires the same explicit approval. Remote branch deletion and local worktree cleanup are separate operations; follow the parent skill's cleanup predicates rather than chaining them blindly.
-
-**With git + curl:**
+mutation前にPRの`node_id`、`state`、`head.sha`を取得し、対象が`open`であることを確認する。取得したhead SHAをGraphQL mutationの`expectedHeadOid`へ渡して固定する。mutation応答の`errors`が空で、payloadに対象PRがあることを確認する。続けて同じPRを一度read-backし、`state`、`headRefOid`、`mergedAt`、`mergeCommit.oid`、`autoMergeRequest.enabledAt`、`autoMergeRequest.mergeMethod`を確認する。`OPEN`ならheadとmethodが一致し、auto-mergeが有効になったことを確認して「enabled, not merged」と報告する。すでに`MERGED`なら完了状態とexact merge SHAを別に報告し、deployは明示依頼がある場合だけ行う。GraphQL error、payload欠落、head/method mismatch、その他の状態は停止して報告する。
 
 ```bash
-PR_NUMBER=<number>
+set -euo pipefail
+: "${MERGE_METHOD:?set to REBASE, MERGE, or SQUASH}"
+case "$MERGE_METHOD" in REBASE|MERGE|SQUASH) ;; *) exit 1 ;; esac
 
-# Merge the PR via API (rebase)
-curl -s -X PUT \
-  -H "Authorization: token $GITHUB_TOKEN" \
-  https://api.github.com/repos/$OWNER/$REPO/pulls/$PR_NUMBER/merge \
-  -d "{
-    \"merge_method\": \"rebase\"
-  }"
+PR_JSON=$(gh api "repos/$OWNER/$REPO/pulls/$PR_NUMBER")
+read -r PR_NODE_ID HEAD_OID PR_STATE <<<"$(printf '%s' "$PR_JSON" | python3 -c 'import json,sys; p=json.load(sys.stdin); print(p["node_id"], p["head"]["sha"], p["state"])')"
+[[ "$PR_STATE" == open ]] || { printf 'PR is not open' >&2; exit 1; }
 
-# Remote branch deletion and local cleanup are separate, explicit operations.
-# Do not infer permission to delete either branch from the merge response.
-```
+MUTATION_JSON=$(gh api graphql -F pullRequestId="$PR_NODE_ID" -F expectedHeadOid="$HEAD_OID" -F mergeMethod="$MERGE_METHOD" -f query='mutation($pullRequestId: ID!, $expectedHeadOid: GitObjectID!, $mergeMethod: PullRequestMergeMethod!) { enablePullRequestAutoMerge(input: {pullRequestId: $pullRequestId, expectedHeadOid: $expectedHeadOid, mergeMethod: $mergeMethod}) { pullRequest { number state headRefOid autoMergeRequest { enabledAt mergeMethod } } } }')
+# .errors must be empty and data.enablePullRequestAutoMerge.pullRequest must be present.
+printf '%s' "$MUTATION_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); p=(d.get("data") or {}).get("enablePullRequestAutoMerge") or {}; (not d.get("errors") and isinstance(p.get("pullRequest"), dict)) or sys.exit("GraphQL mutation errors/missing pullRequest"); print(json.dumps(p["pullRequest"], sort_keys=True))'
 
-Merge methods: `"merge"` (merge commit), `"squash"`, `"rebase"`
-
-### Enable Auto-Merge (curl)
-
-```bash
-# Auto-merge requires the repo to have it enabled in settings.
-# This uses the GraphQL API since REST doesn't support auto-merge.
-PR_NODE_ID=$(curl -s \
-  -H "Authorization: token $GITHUB_TOKEN" \
-  https://api.github.com/repos/$OWNER/$REPO/pulls/$PR_NUMBER \
-  | python3 -c "import sys,json; print(json.load(sys.stdin)['node_id'])")
-
-curl -s -X POST \
-  -H "Authorization: token $GITHUB_TOKEN" \
-  https://api.github.com/graphql \
-  -d "{\"query\": \"mutation { enablePullRequestAutoMerge(input: {pullRequestId: \\\"$PR_NODE_ID\\\", mergeMethod: REBASE}) { clientMutationId } }\"}"
+READBACK_JSON=$(gh api graphql -F nodeId="$PR_NODE_ID" -f query='query($nodeId: ID!) { node(id: $nodeId) { ... on PullRequest { number state headRefOid mergedAt mergeCommit { oid } autoMergeRequest { enabledAt mergeMethod } } } }')
+# Inspect same PR's state/head/autoMergeRequest; require exact head and method while OPEN.
+printf '%s' "$READBACK_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); p=(d.get("data") or {}).get("node") or {}; a=p.get("autoMergeRequest") or {}; expected,method=sys.argv[1:3]; open_ok=p.get("state")=="OPEN" and p.get("headRefOid")==expected and a.get("enabledAt") and a.get("mergeMethod")==method; merged_ok=p.get("state")=="MERGED" and p.get("mergedAt") and (p.get("mergeCommit") or {}).get("oid"); (not d.get("errors") and (open_ok or merged_ok)) or sys.exit("read-back mismatch: state/head/method/merge data"); print(json.dumps(p, sort_keys=True))' "$HEAD_OID" "$MERGE_METHOD"
 ```
 
 ## 5. Scheduled PR Maintenance / Conflict-Rebase Automation
