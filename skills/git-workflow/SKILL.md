@@ -223,6 +223,8 @@ worktreeを削除する場合は、可能なら一度 `git worktree move` でqua
 
 PR merge evidenceとcompletion evidenceを保存した後、作成したworktreeは放置せずremoveする。未merge PRのworktree削除は明示されたworkflow（branch rollback計画を含む）でのみ行う。
 
+remote branch削除は明示されたworkflowでのみ行います。
+
 ## Completion evidence
 
 操作の種類に応じて、完了前に次を再確認します。
