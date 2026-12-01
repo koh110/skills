@@ -222,6 +222,10 @@ function detectProjectConfig(searchDirs: string[], tool: (typeof TOOLS)[number])
         return { kind: 'other', path: `${join(dir, 'package.json')} (${name})` } as const
       }
     }
+    // Vite+を依存に持つprojectは、明示設定がなくてもvpの既定値をproject設定として使う
+    if (hasDependency(packageJson, 'vite-plus')) {
+      return { kind: 'vp', path: `${join(dir, 'package.json')} (vite-plus)` } as const
+    }
   }
   return null
 }
