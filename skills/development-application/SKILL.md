@@ -74,6 +74,14 @@ description: 'アプリケーション実装で、実装手段の選択、I/O、
 - shared に置いてよいのは、API契約やDBスキーマのようにフレームワーク・実装に関わらず常に同一であるべきもの(生成された OpenAPI schema 型、Prisma client、Result 型など)に限る
 - 共通化を提案する前に「client パッケージが全く別のフレームワークで書き直されたら、この共通化は成立するか?」と自問する
 
+## Restoring static-analysis「未使用」findings
+
+- static-analysis(knip等)の「未使用」判定は削除候補ではなく、実 code path(runtime handler、ページ、component)で実際に使われるサンプルを用意して利用解消する。test だけの利用は解析は通るが、テンプレートとしての sample の目的には足りない
+- 同じ問題(ブラウザ側からの API 呼び出し等)を解いた前例を monorepo 内で先に検索し、pattern を揃える。型が `Authorization` 等のヘッダを必須にする場合、ブラウザ側ラッパは header を除いた options 型で受け取り、同一オリジンのゲートウェイが session cookie から補完する(service-template の `packages/spa/app/lib/api.client.ts` の BrowserOptions がその形)
+- 前例が別パッケージにあっても、type mapping のような app 固有 helper は共通化せず各パッケージに自己完結で持てる(Monorepo Guidelines と整合)
+- 併用する既存 helper の semantics は推測で assert せず実挙動を先に確認する。例: 500 fallback を持つ fetcher wrapper の `body` は例外の文字列表現であり、Problem Details からの抽出 helper は Problem Details 以外の body には汎用メッセージを返す。両者の組み合わせで何が表示されるかをテストで固定する
+- 追加する test は repo の lint 規約に従う。「未使用復活」の test を追加しただけで lint error にならないよう、禁止されている書式(例: `no-restricted-imports` による `describe` 禁止、AGENTS.md 参照)を先に確認する
+
 ## Platform Constraint Guidelines
 
 - クラウド/プラットフォームの制約に当たって回避策を設計する前に、**その制約自体を持たない代替サービス・後継機能がないかを必ず調査する**。制約は「所与の事実」ではなく「そのサービス世代の制約」であることが多い（例: classic EventBridge Rules はスケジュールをデフォルトバスにしか置けないが、後継の EventBridge Scheduler は Universal Target で任意のバス/API へ直接配信できる）
