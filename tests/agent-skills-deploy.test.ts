@@ -259,3 +259,39 @@ test('Claude drift check inspects legacy dirs that shadow canonical-only skills'
   assert.equal(result, false)
   assert.equal(await readFile(join(legacySkill, 'SKILL.md'), 'utf8'), '# local only\n')
 })
+
+test('Claude deploy leaves other-tool managed skill dirs untouched', async (t) => {
+  const f = await fixture()
+  t.after(() => {
+    return rm(f.root, { recursive: true, force: true })
+  })
+
+  const marker = JSON.stringify({ version: 1, files: { 'SKILL.md': 'managed-hash' } })
+
+  // 他toolがcanonical・legacyの両方に管理copyを置いている状態。
+  const canonicalManaged = join(f.targetDir, 'paseo')
+  await mkdir(canonicalManaged, { recursive: true })
+  await writeFile(join(canonicalManaged, 'SKILL.md'), '# managed canonical\n')
+  await writeFile(join(canonicalManaged, '.paseo-managed-files.json'), marker)
+
+  const legacyManaged = join(f.root, '.claude', 'skills', 'paseo')
+  await mkdir(legacyManaged, { recursive: true })
+  await writeFile(join(legacyManaged, 'SKILL.md'), '# managed legacy copy\n')
+  await writeFile(join(legacyManaged, '.paseo-managed-files.json'), marker)
+
+  const deployed = await deployAgentSkills({
+    sourceDir: f.sourceDir,
+    homeDir: f.root,
+    runtimes: ['claude'],
+  })
+  assert.equal(deployed, true)
+
+  const stat = await lstat(legacyManaged)
+  assert.equal(stat.isDirectory() && !stat.isSymbolicLink(), true)
+  assert.equal(await readFile(join(legacyManaged, 'SKILL.md'), 'utf8'), '# managed legacy copy\n')
+  assert.equal(await readFile(join(legacyManaged, '.paseo-managed-files.json'), 'utf8'), marker)
+  assert.equal(await readFile(join(canonicalManaged, 'SKILL.md'), 'utf8'), '# managed canonical\n')
+
+  // repository管理skillのlink化は従来どおり。
+  assert.equal((await lstat(join(f.root, '.claude', 'skills', 'example'))).isSymbolicLink(), true)
+})

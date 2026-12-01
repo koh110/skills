@@ -350,6 +350,11 @@ export async function reconcileRuntimeSkills({
     const expected = join(canonicalDir, name)
     const actual = join(runtimeSkillsDir, name)
 
+    // 他toolが管理するskill directoryはlink化・削除の対象にしない。
+    if ((await isForeignManagedSkillDir(expected)) || (await isForeignManagedSkillDir(actual))) {
+      continue
+    }
+
     if (!(await exists(actual))) {
       if (mode === 'symlink') {
         changes.push({ path: actual, action: 'create-symlink' })
@@ -467,6 +472,27 @@ async function existingSkillEntries(root: string) {
   return topLevelSkillEntries(root)
 }
 
+// 他のtoolが自分自身で管理するskill directory。管理markerを持つdirectoryは
+// このrepositoryのdeployが所有せず、drift対象にもreconcile対象にもしない。
+const FOREIGN_MANAGED_MARKERS = ['.paseo-managed-files.json']
+
+async function isForeignManagedSkillDir(dir: string) {
+  for (const marker of FOREIGN_MANAGED_MARKERS) {
+    if (await exists(join(dir, marker))) return true
+  }
+  return false
+}
+
+async function foreignManagedTops(...dirs: string[]) {
+  const tops = new Set<string>()
+  for (const dir of dirs) {
+    for (const name of await existingSkillEntries(dir)) {
+      if (await isForeignManagedSkillDir(join(dir, name))) tops.add(name)
+    }
+  }
+  return tops
+}
+
 async function detectClaudeLegacyDrift(sourceDir: string, canonicalDir: string, homeDir: string) {
   const manifestPath = join(homeDir, '.claude', '.deploy-manifest.json')
   const manifest = await readJsonObject(manifestPath)
@@ -501,16 +527,20 @@ async function detectClaudeLegacyDrift(sourceDir: string, canonicalDir: string, 
     }),
   )
   const legacySkillsDir = join(homeDir, '.claude', 'skills')
+  // 他tool管理markerを持つtop-levelは、canonicalに存在してもこのrepoの所有扱いにしない。
+  const foreignTops = await foreignManagedTops(canonicalDir, legacySkillsDir)
   // Top-level entries this repository has ever owned: current source skills,
   // anything recorded by the previous copy-based deploy, and canonical skills that
   // reconcileRuntimeSkills will replace with symlinks. Other top-level entries
   // (e.g. Claude's own `synced/`) belong to someone else and are not drift.
   const ownedTopLevel = new Set([
-    ...[...sourceRels, ...Object.keys(manifest)].flatMap((rel) => {
-      const [root, top] = rel.split(/[\\/]/)
-      return root === 'skills' && top ? [top] : []
-    }),
-    ...(await existingSkillEntries(canonicalDir)),
+    ...[...sourceRels, ...Object.keys(manifest)]
+      .flatMap((rel) => {
+        const [root, top] = rel.split(/[\\/]/)
+        return root === 'skills' && top ? [top] : []
+      })
+      .filter((top) => !foreignTops.has(top)),
+    ...(await existingSkillEntries(canonicalDir)).filter((top) => !foreignTops.has(top)),
   ])
 
   // Correct canonical symlinks are the post-migration state, not legacy files.
