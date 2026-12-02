@@ -4,7 +4,8 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { deployAgentSkills, vendorSkillSources, type AgentRuntime } from './lib/agent-skills.ts'
+import { deployAgentSkills, type AgentRuntime } from './lib/agent-skills.ts'
+import { vendorSkillSources } from './lib/vendor.ts'
 
 const usage = `Usage:
   node deploy.ts --all [--force]

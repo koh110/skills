@@ -195,56 +195,6 @@ async function snapshotSources(sources: SkillSource[]) {
   return { source: out, sourcePaths }
 }
 
-export type VendorLock = {
-  source: { repo: string; ref: string; path: string }
-  selection: string[]
-}
-
-function isVendorLock(value: unknown): value is VendorLock {
-  if (!isRecord(value) || !isRecord(value.source) || !isStringArray(value.selection)) return false
-  if (value.selection.length === 0) return false
-  const { repo, ref, path } = value.source
-  return typeof repo === 'string' && typeof ref === 'string' && typeof path === 'string'
-}
-
-export async function readVendorLock(repoRoot: string, name: string): Promise<VendorLock> {
-  const lockPath = join(repoRoot, 'vendor', `${name}.lock.json`)
-  const parsed: unknown = JSON.parse(await readFile(lockPath, 'utf8'))
-  if (!isVendorLock(parsed)) throw new Error(`invalid vendor lock: ${lockPath}`)
-  for (const entry of parsed.selection) {
-    if (entry.includes('/') || entry.includes('\\') || entry === '.' || entry === '..') {
-      throw new Error(`invalid vendor selection entry: ${entry}`)
-    }
-  }
-  return parsed
-}
-
-export async function vendorSkillSources(repoRoot: string): Promise<SkillSource[]> {
-  const vendorDir = join(repoRoot, 'vendor')
-  let entries: Dirent[]
-  try {
-    entries = await readdir(vendorDir, { withFileTypes: true })
-  } catch (error: unknown) {
-    if (isNodeError(error, 'ENOENT')) return []
-    throw error
-  }
-
-  const sources: SkillSource[] = []
-  for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.endsWith('.lock.json')) continue
-    const name = entry.name.slice(0, -'.lock.json'.length)
-    const lock = await readVendorLock(repoRoot, name)
-    sources.push({
-      dir: join(vendorDir, name, 'skills'),
-      prefix: `${name}-`,
-      select: lock.selection,
-    })
-  }
-  return sources.sort((a, b) => {
-    return (a.prefix ?? '').localeCompare(b.prefix ?? '')
-  })
-}
-
 async function readManifest(path: string) {
   try {
     const parsed: unknown = JSON.parse(await readFile(path, 'utf8'))
