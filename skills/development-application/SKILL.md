@@ -117,4 +117,3 @@ status import_config_status NOT NULL DEFAULT 'active'
 - **AGENTS.md や skills から参照される `agents/*.md` 等の rule file には、規則のみを書く**
   - 「X を変更・追加するとき Y する」形の条件付き命令で、参照側が意思決定に使える規則だけを対象とする
   - 解消経過・検出履歴・PR 固有の一覧・日付付き作業ログは rule file に残さない。tracking issue や PR の comment を work log として使う
-  - 規則の根拠として実測が必要な場合は、pin 済み version での結果を規則文として 1 行で書く(経過の叙述は書かない)
