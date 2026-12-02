@@ -1,0 +1,24 @@
+{
+  "source": {
+    "repo": "https://github.com/cursor/plugins",
+    "ref": "eb55343ae3a4756eb49fee9367d1e870992414b4",
+    "path": "pstack"
+  },
+  "selection": [
+    "architect",
+    "benchmark-checklist",
+    "blast-radius",
+    "bro",
+    "correct",
+    "create-verification-skill",
+    "interrogate",
+    "poteto-mode",
+    "reframe",
+    "sharpen",
+    "statechart",
+    "teach",
+    "technical-writing",
+    "typescript-best-practices",
+    "unslop"
+  ]
+}

@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { deployAgentSkills, type AgentRuntime } from './lib/agent-skills.ts'
+import { deployAgentSkills, vendorSkillSources, type AgentRuntime } from './lib/agent-skills.ts'
 
 const usage = `Usage:
   node deploy.ts --all [--force]
@@ -88,6 +88,7 @@ async function main() {
   const root = dirname(fileURLToPath(import.meta.url))
   const ok = await deployAgentSkills({
     sourceDir: join(root, 'skills'),
+    vendorSources: await vendorSkillSources(root),
     homeDir: homedir(),
     runtimes,
     force: values.force,

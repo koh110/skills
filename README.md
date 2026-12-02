@@ -23,6 +23,28 @@ node deploy.ts --claude --check
 
 `--force` は確認済みの競合を上書きするときだけ指定してください。`--check` は Claude Code の既存展開との drift check 用です。従来の展開状態を引き継ぐため、manifest のファイル名 `~/.agents/.dotfiles-skills-manifest.json` は互換性維持の目的で残しています。
 
+## Vendor Skill（上流 pin 付き）
+
+外部 repository の Skill を無改変のまま導入する場合は `vendor/` を使う。
+
+```text
+vendor/
+  pstack.lock.json      # upstream pin（repo・ref・path）と selection list
+  pstack/
+    skills/<name>/      # sync-vendor が upstream から byte-identical にコピー（手編集禁止）
+    LICENSE             # upstream license の写し
+    VERSION.json        # 同期された ref（生成物）
+```
+
+- `skills/` と違い vendor の tree は pinned commit から `scripts/sync-vendor.ts` で生成する。手で編集しない。
+- `deploy.ts` は lock の selection だけを `<vendor>-` prefix を付けて `~/.agents/skills` へ flat に展開する（例: `pstack-poteto-mode`）。
+- 追従は `node scripts/sync-vendor.ts pstack --bump <ref>`（fetch して再同期）または `--from <clone-dir>`。selection の Skill が upstream に無い場合は fail closed で欠落を列挙する。`--check` は書き込みなしで整合を検証する。
+
+```bash
+node scripts/sync-vendor.ts pstack            # pinned ref から fetch して同期
+node scripts/sync-vendor.ts pstack --check    # vendor tree を lock と検証
+```
+
 ## 検証
 
 ```bash

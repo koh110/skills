@@ -24,8 +24,14 @@ type RuntimeChange = {
 }
 type RuntimeMode = 'remove' | 'symlink'
 
+export type SkillSource = {
+  dir: string
+  prefix?: string
+  select?: string[]
+}
+
 type SnapshotOptions = {
-  sourceDir: string
+  sources: SkillSource[]
   targetDir: string
   manifestPath: string
 }
@@ -41,6 +47,7 @@ type ReconcileRuntimeOptions = {
 }
 type DeployAgentSkillsOptions = {
   sourceDir: string
+  vendorSources?: SkillSource[]
   homeDir: string
   runtimes: AgentRuntime[]
   force?: boolean
@@ -157,6 +164,87 @@ async function topLevelSkillEntries(root: string) {
   return names.sort()
 }
 
+async function resolveSourceEntries(source: SkillSource) {
+  const found = await topLevelSkillEntries(source.dir)
+  if (!source.select) return found
+  const foundSet = new Set(found)
+  const missing = source.select.filter((name) => {
+    return !foundSet.has(name)
+  })
+  if (missing.length > 0) {
+    throw new Error(`source selection entries missing in ${source.dir}: ${missing.join(', ')}`)
+  }
+  return [...source.select].sort()
+}
+
+async function snapshotSources(sources: SkillSource[]) {
+  const out: Record<string, string> = {}
+  const sourcePaths: Record<string, string> = {}
+  for (const source of sources) {
+    const prefix = source.prefix ?? ''
+    for (const name of await resolveSourceEntries(source)) {
+      const deployed = prefix + name
+      if (deployed in sourcePaths) {
+        throw new Error(`duplicate deployed skill name across sources: ${deployed}`)
+      }
+      const path = join(source.dir, name)
+      sourcePaths[deployed] = path
+      await snapshotPath(path, deployed, out)
+    }
+  }
+  return { source: out, sourcePaths }
+}
+
+export type VendorLock = {
+  source: { repo: string; ref: string; path: string }
+  selection: string[]
+}
+
+function isVendorLock(value: unknown): value is VendorLock {
+  if (!isRecord(value) || !isRecord(value.source) || !isStringArray(value.selection)) return false
+  if (value.selection.length === 0) return false
+  const { repo, ref, path } = value.source
+  return typeof repo === 'string' && typeof ref === 'string' && typeof path === 'string'
+}
+
+export async function readVendorLock(repoRoot: string, name: string): Promise<VendorLock> {
+  const lockPath = join(repoRoot, 'vendor', `${name}.lock.json`)
+  const parsed: unknown = JSON.parse(await readFile(lockPath, 'utf8'))
+  if (!isVendorLock(parsed)) throw new Error(`invalid vendor lock: ${lockPath}`)
+  for (const entry of parsed.selection) {
+    if (entry.includes('/') || entry.includes('\\') || entry === '.' || entry === '..') {
+      throw new Error(`invalid vendor selection entry: ${entry}`)
+    }
+  }
+  return parsed
+}
+
+export async function vendorSkillSources(repoRoot: string): Promise<SkillSource[]> {
+  const vendorDir = join(repoRoot, 'vendor')
+  let entries: Dirent[]
+  try {
+    entries = await readdir(vendorDir, { withFileTypes: true })
+  } catch (error: unknown) {
+    if (isNodeError(error, 'ENOENT')) return []
+    throw error
+  }
+
+  const sources: SkillSource[] = []
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith('.lock.json')) continue
+    const name = entry.name.slice(0, -'.lock.json'.length)
+    const lock = await readVendorLock(repoRoot, name)
+    sources.push({
+      dir: join(vendorDir, name, 'skills'),
+      prefix: `${name}-`,
+      select: lock.selection,
+    })
+  }
+  return sources.sort((a, b) => {
+    return (a.prefix ?? '').localeCompare(b.prefix ?? '')
+  })
+}
+
 async function readManifest(path: string) {
   try {
     const parsed: unknown = JSON.parse(await readFile(path, 'utf8'))
@@ -215,14 +303,14 @@ function detectConflicts(
 }
 
 export async function inspectSkillsSnapshot({
-  sourceDir,
+  sources,
   targetDir,
   manifestPath,
 }: SnapshotOptions) {
-  const currentEntries = await topLevelSkillEntries(sourceDir)
+  const { source, sourcePaths } = await snapshotSources(sources)
+  const currentEntries = Object.keys(sourcePaths).sort()
   const previous = await readManifest(manifestPath)
   const managedEntries = new Set([...currentEntries, ...previous.entries])
-  const source = await snapshotEntries(sourceDir, currentEntries)
   const target = await snapshotEntries(targetDir, managedEntries)
   const conflicts = detectConflicts(source, target, previous.paths)
 
@@ -230,18 +318,19 @@ export async function inspectSkillsSnapshot({
     conflicts,
     currentEntries,
     source,
+    sourcePaths,
     previous,
   }
 }
 
 export async function deploySkillsSnapshot({
-  sourceDir,
+  sources,
   targetDir,
   manifestPath,
   force = false,
   check = false,
 }: DeploySnapshotOptions) {
-  const state = await inspectSkillsSnapshot({ sourceDir, targetDir, manifestPath })
+  const state = await inspectSkillsSnapshot({ sources, targetDir, manifestPath })
 
   if (state.conflicts.length > 0 && !force) {
     throw createSkillDeployConflictError(state.conflicts)
@@ -267,7 +356,8 @@ export async function deploySkillsSnapshot({
   // package単位でmaterializeしてから置き換える。途中で停止しても、各packageは
   // previous manifest またはcurrent sourceのどちらかに一致するため次回deployで回復できる。
   for (const name of state.currentEntries) {
-    const source = join(sourceDir, name)
+    const source = state.sourcePaths[name]
+    if (source === undefined) throw new Error(`missing source path for deployed skill: ${name}`)
     const target = join(targetDir, name)
     const next = join(targetDir, `.${name}.dotfiles-next-${process.pid}`)
     await rm(next, { recursive: true, force: true })
@@ -659,6 +749,7 @@ async function reconcileNativeRuntimeSkills(
 
 export async function deployAgentSkills({
   sourceDir,
+  vendorSources = [],
   homeDir,
   runtimes,
   force = false,
@@ -671,7 +762,7 @@ export async function deployAgentSkills({
 
   try {
     await deploySkillsSnapshot({
-      sourceDir,
+      sources: [{ dir: sourceDir }, ...vendorSources],
       targetDir: canonicalDir,
       manifestPath,
       force,
