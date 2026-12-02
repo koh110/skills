@@ -19,11 +19,13 @@ documentation-only / pure config-onlyで、ユーザーがverification skipを�
 ユーザーが起動した別のreview workflowが、同じfinal candidateに対して次をすべて満たす場合、このpolicyのmandatory reviewはそのworkflowで満たされたものとし、重ねて実行しません。
 
 - 実装者の会話履歴を引き継がないfresh contextのreviewerが判定する。
-- correctness、security、data integrity、error handlingを対象に含む。
+- reviewerが下の `Reviewer qualification` と `Reviewer route integrity` を満たす。
+- correctness、security、data integrity、error handling、acceptance criteriaの欠落・矛盾を対象に含む。
 - findingを再現またはcanonical requirementへの照合で確定してから採用する。
+- final candidateに対する構造化VerdictがPASS(Blocking=0かつMajor=0)である。
 - review後に候補が変わった場合は、変わった候補に対して再度reviewする。
 
-満たしたworkflow名と対象revisionを記録します。条件を1つでも満たさない、または満たすか判断できない場合は、このpolicyのreviewを実行します。
+満たしたworkflow名、対象revision、reviewerのidentityまたはcapability tierを記録します。条件を1つでも満たさない、または満たすか判断できない場合は、このpolicyのreviewを実行します。
 
 ## Reviewer qualification
 

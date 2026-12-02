@@ -31,21 +31,23 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 - 作業場所とbranchを選ぶのはlocal file/branch writeがある場合だけ。既存PRへのremote-only read/mergeではlocal checkoutを作らず、explicit `--repo` とremote PR metadataを使う。
 - cwdがroot checkoutであることだけを理由に、そこを作業場所にしない。独立した変更や並行作業は、policyが許可しない限り専用linked worktreeで行う。`git switch -c` は作業場所を分離しない。
 - primary checkoutの既存変更をstash/reset/branch-switchで片付けない。誤ったcheckoutで編集した場合はpatchで移し、両側のstatus/diffを確認してからsource側を消す。shared stash stackを移植元の特定なしに `pop` しない。
+- 最初のlocal file/branch writeの前に、repository root、選んだworktree path、branch、HEAD、statusを確認する(remote-only PR read/mergeは除く)。
 - linked worktreeかどうかはpathや作成元ではなく `git-dir` と `git-common-dir` の比較で判定する。`git worktree list` と矛盾したらwriteを止める。
 - 新しいworktreeには必ずlocal branchを付ける。用途を問わず `--detach`、raw SHA単独、remote-tracking ref単独でdetached HEADを作らない。
+- detached HEADのままcommit/rebase/pushしない。必要ならその場でlocal branchを作り、既存変更がstatus/diffに残っていることを確認する。
 - baseは明示されたPR targetか、remote defaultをauthoritative metadataから解決する。`main` / `master` を推測しない。
 
 ## Verify meaning, not just Git success
 
-- 削除・置換のcall site確認には `git grep --untracked` を使う。`git grep` だけでは未追跡fileを取りこぼす。
+- 削除・置換のcall site確認には `git grep --untracked` を使う。`git grep` だけでは未追跡fileを取りこぼす。ignore対象を黙って除外しない。
 - staged diffを見ずにcommitしない。automationで適用したcommitは、表示ではなく `HEAD^{tree}` と対象path集合でレビュー済み差分と照合する。
 - rebase後は、conflictがなくても新baseとの差分を確認し、typecheck/build/focused testなどの意味検証を通してからpushする。
-- conflictで意味判断が必要なら自動解決を続けない。`rebase --skip` をrecoveryのdefaultにしない。continuationで別errorが出たら状態を保存して止まる。
+- conflictで意味判断が必要なら自動解決を続けない。機械的に解決した場合も `git diff --check`、conflict markerの検索、statusを確認する。`rebase --skip` をrecoveryのdefaultにしない。continuationで別errorが出たら状態を保存して止まる。
 - 署名failureを自動でunsigned commitへ変えない(可否はpolicy)。
 
 ## Push and history rewrite
 
-- protected/default branchへforce pushしない。
+- protected/default branchへforce pushしない。通常のfast-forward pushにはforce optionを付けない。
 - history rewriteが許可された場合も、事前にremote OIDとrollback refを記録し、exact OIDの `--force-with-lease` を使う。lease rejectionをblind retryしない。
 - push後はremote refを再取得し、expected HEADと一致することを確かめる。exit codeだけで反映を推測しない。
 
@@ -53,7 +55,7 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 
 - 削除の直前に、tracked/untracked/ignored、worktree registration、HEAD、remote merge evidence、同branchを使う別worktreeの有無を確かめる。read-only snapshotだけを根拠に削除しない。
 - `git clean` や `git branch -D` をdefaultにしない。local branchは `git branch -d` だけを使い、失敗してもforceへ昇格しない。worktreeは可能なら `git worktree move` でquarantineしてから再確認してremoveする。
-- remote branchの削除と未merge PRのworktree削除は、明示されたworkflowでのみ行う。merge evidenceを保存した後、作成したworktreeは放置せずremoveする。
+- remote branchの削除と未merge PRのworktree削除は、明示されたworkflow(branch rollback計画を含む)でのみ行う。merge evidenceとcompletion evidenceを保存した後、作成したworktreeは放置せずremoveする。
 
 ## Completion evidence
 
