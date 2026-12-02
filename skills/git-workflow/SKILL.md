@@ -60,3 +60,5 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 ## Completion evidence
 
 完了前に、操作に応じてrepository/worktree identity、current branch、working tree/staged diff、commit SHA、新規worktreeの `symbolic-ref`、push後のremote OID、cleanup後のworktree registrationを再確認する。
+
+- checkout済みのlocal branchへremote headを取り込むのは `git fetch origin` + `git merge --ff-only origin/<branch>` の順で行う。`git fetch origin <branch>:<branch>` はcheckout中のbranchのrefを更新できず失敗するため、`||` 併用だとstaleな `origin/<branch>` へのmergeへ静かに落ちる。post-mergeのlocal headは `git ls-remote` のmerge SHAと突合して一致を確認する。
