@@ -34,20 +34,7 @@ description: '新規機能やarchitectureの実装前に、materialな曖昧さ�
 
 ## Question Categories
 
-ユーザー判断が必要なときは、実装を分岐させる項目だけを質問します。
-
-| カテゴリ | 決めること |
-| --- | --- |
-| 目的・ユーザー | 誰が何のために使うか、解決したい課題 |
-| 入出力 | 入力形式、出力形式、具体例 |
-| データ | data model、永続化、schema、既存dataとの関係 |
-| 技術スタック | language、framework、runtime、外部service |
-| Interface | UI flow、CLI command/flag、API contract |
-| Failure | validation、retry、partial failure、recovery |
-| Non-functional | performance、scale、authn/authz、concurrency |
-| Scope | 今回やらないこと、将来対応 |
-
-固定の質問数や往復回数をこのskillでは定義しません。調査で決まることをユーザーへ転送しないことを優先します。
+ユーザー判断が必要なときは、実装を分岐させる項目だけを質問します。固定の質問数や往復回数をこのskillでは定義しません。調査で決まることをユーザーへ転送しないことを優先します。
 
 ## Exit Criteria
 
@@ -86,10 +73,3 @@ repositoryに慣習があれば従い、なければ `docs/spec/<slug>.md` を�
 - Adversarial Review（要求される場合）
 
 実装中にmaterialな仕様変更が発生したら、会話内だけで処理せずcanonical specを更新します。
-
-## Boundaries
-
-- 未検証の外部API/service capabilityを既成事実として仕様へ固定しない。
-- reviewerに会話履歴を渡してspecの欠落を補完させない。
-- 調査で決まる事項を、agentが判断を避ける目的でユーザーへ質問しない。
-- policy/model固有の質問回数、approval cadence、reviewer model名をこのskillへ追加しない。

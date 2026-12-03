@@ -34,6 +34,6 @@
 - 変更に影響するlint/typecheck/build/testを実行し、今回の変更が原因のfailureは修正して再検証する。
 - databaseや外部serviceを必要とするtestを省いた状態を完了扱いにしない。実行環境の制約(sandbox等)で失敗した場合は、その制約の外で実行する正規手段を先に試す。
 - test実行に必要な環境値をユーザーへ尋ねる前に、repositoryのtest手順と、値を自動解決する仕組みの有無を確認する。
-- 変更種別に応じたdomain-specific verificationを実行し、適用対象外の場合はN/A理由を独立reviewのinputsへ記録する。
+- 変更種別に応じたdomain-specific verificationを実行する。
 - taskに無関係な重い検証を儀式的に全実行すること自体を目的にしない。repositoryが必須gateを定義している場合はそれを優先する。
 - 完了報告では、確認したことと確認していないことを区別する。

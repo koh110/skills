@@ -39,7 +39,6 @@ description: 'アプリケーション実装で、実装手段の選択、I/O、
 ## General Guidelines
 
 - データアクセス（SQL query / API call / file I/O）を件数 N に比例して繰り返す実装を避け、一括取得・一括書き込み（bulk操作・JOIN・IN句等）で件数に依存しない回数へ抑える。
-- loop内部でSQLのINSERT/UPDATE/DELETEを繰り返す前に、set-based operationやbulk writeで表現できないか確認する。
 - 外部システムの実データ状態が原因調査の前提になる場合、コード差分やgit履歴だけで仮説を確定せず、利用可能なら実データまたはauthoritative responseを確認する。
 - project内のagent向けknowledgeは、特定agent用に内容を複製するのではなく、portableなsemantic coreとruntime adapterを分離する。
 
@@ -55,7 +54,6 @@ description: 'アプリケーション実装で、実装手段の選択、I/O、
 - user-facingのtelemetry/privacy説明を変更する場合は、表示文言を実装されたevent schemaへイベント単位で照合する。各eventの許可parameter、値の意味、送信条件を一覧化し、UIの説明が別eventのparameterまで送信するように読めないことを確認する
 - 自動収集型analytics SDK（GA4など）による自動収集と、診断・操作に紐づく明示的なevent送信を区別して説明する。未送信の情報を送信すると読める表現や、送信される情報を過小申告する表現を残さない
 - schema/API/実装側でparameterのキー集合を取得できる場合は、テストでeventごとのキー集合をexactに検証する。文言だけのテストにせず、実装契約の変更を検出できるようにする
-- telemetry/privacy変更がない作業では、この検証をN/Aとして扱い、N/A理由を独立reviewのinputsへ記録する
 
 ## Test Infrastructure Preservation
 
