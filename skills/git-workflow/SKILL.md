@@ -15,7 +15,7 @@ description: 'Git repositoryとGitHub deliveryでcontext確認、branch/worktree
 
 # Git Workflow
 
-Git操作のportableな安全contractです。一般的なGitの注意は書かず、取り違えると変更の消失や誤ったremote更新につながる規則だけを置きます。command例は `references/git-mechanics.md` にあり、手順を確認したいときだけ読みます。
+Git操作のportableな安全contractです。一般的なGitの注意は書かず、取り違えると変更の消失や誤ったremote更新につながる規則だけを置きます。
 
 ## Read only the scenario you need
 

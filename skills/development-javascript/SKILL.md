@@ -13,16 +13,14 @@ node <このskillのdirectory>/scripts/check.ts [files...]
 ```
 
 - filesを省略するとgitの変更ファイル(未追跡を含む)を対象に、`vp fmt`(書き込み) → `vp lint` の順で実行する。`--check` を付けるとformatを書き込まず確認だけ行う
-- 既存fileでは最初に`--check`を実行し、write-format後のbaseとの差分も確認する。formatterが引用符・セミコロン・改行など既存範囲まで一括変更する場合、そのformat-only churnを機能変更へ混ぜない。format-only変更として分離するか、baseとcandidateの差分を確認して対象変更だけを残す。`--check`のfailureは既存baselineとcandidate側の新規差分を区別し、未整形baselineをcleanと報告しない
-- projectにlint/format設定(`vite.config.*` の `lint`/`fmt`、oxlint/oxfmt、eslint/prettier/biome/dprintの設定ファイル、またはそれらのpackageへの依存)がある場合はproject設定を優先する。`vite-plus` 依存があり、既存の検証で `vp fmt` / `vp lint` を使っているprojectも、明示設定がなくてもvpの既定値をproject設定として扱う。vp以外のtoolの場合はscriptがその旨を表示してskipするので、projectのscriptでlint/formatを実行する
+- 既存fileでは最初に`--check`を実行する。formatterが引用符・セミコロン・改行など既存範囲まで一括変更する場合、そのformat-only churnを機能変更へ混ぜない。format-only変更として分離するか、対象変更だけを残す
+- checkerの失敗は、base(clean base worktree、または`git show <base>:<path>`の書き出し)とcandidateを同一設定・同一file listで実行して切り分ける。candidateだけにあるerror・formatter差分と、変更行に出ているerrorは解消し、変更行のwarningは個別に確認する。base既存の診断はbaseline debtとして分けて報告し、lint/format gateをcleanと報告しない
+- projectにlint/format設定(`vite.config.*` の `lint`/`fmt`、oxlint/oxfmt、eslint/prettier/biome/dprintの設定ファイル、またはそれらのpackageへの依存)がある場合はproject設定を優先し、skillのlint設定でのみ定義されたruleは適用しない。`vite-plus` 依存があり、既存の検証で `vp fmt` / `vp lint` を使っているprojectも、明示設定がなくてもvpの既定値をproject設定として扱う。vp以外のtoolの場合はscriptがその旨を表示してskipするので、projectのscriptでlint/formatを実行する
 - project設定が無い場合はskillの設定(`lint/oxfmt.json`、`lint/oxlint.json`、`lint/plugin.mjs`)を使う
-- formatterを直接path実行できない実行環境では、`npm exec -- vp fmt --check <files>` のようにprojectのnpm経由で呼び出す。base既存かcandidate新規かを切り分けるには、`git show <base>:<path>` でbase版を一時directoryへ書き出し、同一checkerでbase/candidate双方を流してflagされるfile集合を比較する。未変更fileもflagされる場合はrepo全体の既存条件、新規fileがflagされない場合はcandidate側の追加差分なしと報告する
+- formatterを直接path実行できない実行環境では、`npm exec -- vp fmt --check <files>` のようにprojectのnpm経由で呼び出す
 - code style(引用符、セミコロン、関数定義の形式、arrow functionの書き方、変数化)と、lintで検出できるルール(class、import path、forEach、`process.env`、`describe`、引数parser、`interface`、type assertion、返り値の型、`any`、filterの `is`)は文章で定義せず、skillのlint設定を正とする。対応ruleは `lint/oxlint.json` を参照
 - errorはすべて修正する。warn(`js-skill/no-single-use-variable`、`js-skill/no-filter-type-predicate`)は判断を伴うため、該当箇所を見直し、残す場合は理由を説明できる状態にする
 - disable commentでerrorを抑制してよいのは、外部ライブラリの型定義が不完全な場合など正当な理由があるときだけとし、理由をコメントに明記する
-- checkerがnonzeroで失敗した場合は、同一configuration・同一tracked-file listを使い、clean base worktreeとcandidateの双方で`--check`を付けて実行する。lint診断はline/columnを除いた(file, severity, rule, message)単位の件数で比較し、formatter issueはfile path集合で比較する。candidateにのみ存在するuntracked fileはcandidate側の検査対象へ明示的に含め、全行をadded linesとして扱う。
-- baseとcandidateに同じdiagnostic keyがある場合も、新規diff hunk上の診断はbaseline一致に埋もれるため、candidate診断のfile/lineがcandidate diffのadded line範囲に該当するものをadded-line diagnosticsとして別途集計する。candidate-only diagnostics、added-line diagnostics、candidate-only formatter pathsを分類し、candidate-only errorとadded-line errorは解消する。added-line warningは個別に確認・分類し、formatterのcandidate-only pathsも解消する。
-- baseとcandidateがともにnonzeroの場合はbaseline debtとcandidate deltaを分けて報告し、lint/format gateをcleanと報告しない。
 - projectにvite-plusが無い場合、scriptは `npx -p vite-plus@1 vp` で取得する(`npx vp` はplaceholder packageを実行してしまうので使わない)。sandboxで `~/.npm/_npx` に書けず失敗した場合はsandbox外で再実行する
 
 ## Environment Variables
@@ -77,14 +75,12 @@ npm install --global --prefix "$TMPDIR/install-prefix" --offline --no-audit --no
 - `vp migrate`などの移行toolが途中で失敗しても、manifest/config/lockfileやpackage installが先に変更された可能性がある。rollbackとみなさず、tracked/untracked差分、生成物、migration review項目を確認してから手動で検証する
 - `vp dev`やpreviewなどCLI入口を移行する場合はworkspaceごとに動的portでHTTP smokeを行う。previewの失敗は同じ引数・条件でclean baseも確認し、既存問題とregressionを区別する
 - lintのtypeCheckを無効にする場合は、独立した`tsc`/workspace typecheck gateがtestまたはCIで確実に実行されることを確認する
-- build/test後はtracked/untrackedの生成物を確認し、依存更新と無関係なartifactをcommitへ含めない
 
 ## Linked Worktree and npm Workspace Verification
 
 - linked worktreeには`node_modules`が伴わないことがある。npm script、`npx`、wrangler等を実行する前に`node_modules/.bin`または対象binaryの実在を確認する
 - 依存が不足している場合は、専用worktreeのrepository rootから、同worktreeにあるroot lockfile/workspacesを使って`npm ci`（必要なら`--ignore-scripts`）等を実行する。root checkoutや別worktreeの`node_modules`をコピー・暗黙参照しない
 - root lockfile + workspaces構成では、workspace package directory内で無計画な`npm ci`/`npm install`を実行してnested `node_modules`やlockfileを作らない。package managerの解決経路とlockfileの所在を先に確認する
-- build・生成・testにworkspace間の依存順序がある場合は、生成元を先に実行し、並列実行で前提を壊さない
 
 ## package.json Guidelines
 
@@ -150,44 +146,6 @@ Node.js CLIツールを作成する場合は以下に従う。
 }
 ```
 
-### CLI Entry Point Template (`bin/cli.ts`)
-
-```typescript
-#!/usr/bin/env node
-import { parseArgs } from 'node:util'
-
-const { values, positionals } = parseArgs({
-  options: {
-    help: {
-      type: 'boolean',
-      short: 'h',
-      default: false,
-    }
-  },
-  allowPositionals: true,
-})
-
-function showHelp() {
-  console.log(`Usage: my-cli <command> [options]
-
-Options:
-  -h, --help  Show this help message`)
-}
-
-async function main() {
-  if (values.help) {
-    showHelp()
-    return
-  }
-  // ここにメイン処理を実装する
-}
-
-main().catch((err) => {
-  console.error(err)
-  process.exitCode = 1
-})
-```
-
 ### CLI用 tsconfig.json Template
 
 ```json
@@ -207,9 +165,3 @@ main().catch((err) => {
   }
 }
 ```
-
-## Mandatory Skill Enforcement
-
-- このskillがloadされたら、変更した `.ts` / `.js` ファイルに対して完了前に `scripts/check.ts` を実行し、errorが0件になるまで修正すること
-- 変更したファイルを完了前に再読し、このskillの禁止事項に違反していないか必ず確認すること。skillのlint設定が適用された場合はlintで判定できない項目(`as const`、型の再定義、テストの並列耐性、Date Handling、Scripting、package.json・tsconfig・npmの設定、Node.js CLI Tool Guidelines)を、project設定が使われた場合はこのSKILL.mdのguideline全体を確認対象とする。project設定が使われた場合、skillのlint設定でのみ定義されたルールは適用せず、projectのlint/format規約に従う
-- skill違反が見つかった場合、その時点で未完了として扱い、説明や完了報告より先に修正すること

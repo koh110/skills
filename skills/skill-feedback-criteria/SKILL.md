@@ -26,7 +26,15 @@ skills/<name>/
 3. exact modelだけの挙動差 → 対象skillの `profiles/`
 4. そのskillを使うときのuser/repository working agreement → 対象skillの `policies/`
 5. model/runtime非依存のdomain invariant/workflow contract → `SKILL.md` / `references/` / `scripts/`
-6. 自明、短命、重複 → no-op
+6. 自明、短命、重複、または現行modelが指示なしで実行できる内容 → no-op
+
+## No-op
+
+次はno-opにします。環境固有の挙動、house styleやpreference、権限・承認の境界、tool/providerの直感に反する挙動、事故から得た非自明なpitfall、domain固有のinvariant/workflow contractはno-opにせず、Decision orderに従って反映します。
+
+- 現行modelが指示なしで実行できる一般知識・best practice・一般的なcommand例
+- error messageやlogを読めば導ける診断・対処
+- 既にある規則を守らせるための再読・self-audit・completion checklistの強制（規則そのものを1回書けば足りる）
 
 ## Core skill
 
