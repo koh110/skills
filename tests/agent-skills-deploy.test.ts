@@ -18,7 +18,8 @@ async function fixture() {
   await mkdir(join(sourceDir, 'example'), { recursive: true })
   await writeFile(join(sourceDir, 'README.md'), '# skills\n')
   await writeFile(join(sourceDir, 'example', 'SKILL.md'), '# v1\n')
-  return { root, sourceDir, targetDir, manifestPath }
+  const sources = [{ dir: sourceDir }]
+  return { root, sourceDir, sources, targetDir, manifestPath }
 }
 
 test('snapshot deploy preserves unrelated skills and accepts source updates', async (t) => {
@@ -294,4 +295,91 @@ test('Claude deploy leaves other-tool managed skill dirs untouched', async (t) =
 
   // repository管理skillのlink化は従来どおり。
   assert.equal((await lstat(join(f.root, '.claude', 'skills', 'example'))).isSymbolicLink(), true)
+})
+
+async function vendorFixture() {
+  const root = await mkdtemp(join(tmpdir(), 'skills-vendor-deploy-'))
+  const sourceDir = join(root, 'skills')
+  const vendorDir = join(root, 'vendor', 'pstack', 'skills')
+  const targetDir = join(root, '.agents', 'skills')
+  const manifestPath = join(root, '.agents', '.dotfiles-skills-manifest.json')
+  await mkdir(join(sourceDir, 'own'), { recursive: true })
+  await writeFile(join(sourceDir, 'own', 'SKILL.md'), '# own\n')
+  for (const name of ['alpha', 'beta', 'own']) {
+    await mkdir(join(vendorDir, name, 'references'), { recursive: true })
+    await writeFile(join(vendorDir, name, 'SKILL.md'), `# ${name}\n`)
+    await writeFile(join(vendorDir, name, 'references', 'note.md'), `note ${name}\n`)
+  }
+  return { root, sourceDir, vendorDir, targetDir, manifestPath }
+}
+
+test('vendor source deploys selected skills with prefix and drops deselected entries', async (t) => {
+  const f = await vendorFixture()
+  t.after(() => {
+    return rm(f.root, { recursive: true, force: true })
+  })
+
+  const base = {
+    sources: [
+      { dir: f.sourceDir },
+      { dir: f.vendorDir, prefix: 'pstack-', select: ['alpha', 'beta'] },
+    ],
+    targetDir: f.targetDir,
+    manifestPath: f.manifestPath,
+  }
+  await deploySkillsSnapshot(base)
+  assert.equal(await readFile(join(f.targetDir, 'own', 'SKILL.md'), 'utf8'), '# own\n')
+  assert.equal(await readFile(join(f.targetDir, 'pstack-alpha', 'SKILL.md'), 'utf8'), '# alpha\n')
+  assert.equal(await readFile(join(f.targetDir, 'pstack-alpha', 'references', 'note.md'), 'utf8'), 'note alpha\n')
+
+  const manifest = JSON.parse(await readFile(f.manifestPath, 'utf8'))
+  assert.deepEqual(manifest.entries, ['own', 'pstack-alpha', 'pstack-beta'])
+
+  const trimmed = {
+    sources: [
+      { dir: f.sourceDir },
+      { dir: f.vendorDir, prefix: 'pstack-', select: ['alpha'] },
+    ],
+    targetDir: f.targetDir,
+    manifestPath: f.manifestPath,
+  }
+  await deploySkillsSnapshot(trimmed)
+  await assert.rejects(() => {
+    return lstat(join(f.targetDir, 'pstack-beta'))
+  }, /ENOENT/)
+})
+
+test('missing vendor selection and duplicate deployed names fail closed', async (t) => {
+  const f = await vendorFixture()
+  t.after(() => {
+    return rm(f.root, { recursive: true, force: true })
+  })
+
+  await assert.rejects(
+    () => {
+      return deploySkillsSnapshot({
+        sources: [
+          { dir: f.sourceDir },
+          { dir: f.vendorDir, prefix: 'pstack-', select: ['alpha', 'not-there'] },
+        ],
+        targetDir: f.targetDir,
+        manifestPath: f.manifestPath,
+      })
+    },
+    /not-there/,
+  )
+
+  await assert.rejects(
+    () => {
+      return deploySkillsSnapshot({
+        sources: [
+          { dir: f.sourceDir },
+          { dir: f.vendorDir, select: ['own'] },
+        ],
+        targetDir: f.targetDir,
+        manifestPath: f.manifestPath,
+      })
+    },
+    /duplicate deployed skill name/,
+  )
 })
