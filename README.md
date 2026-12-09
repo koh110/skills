@@ -23,6 +23,34 @@ node deploy.ts --claude --check
 
 `--force` は確認済みの競合を上書きするときだけ指定してください。`--check` は Claude Code の既存展開との drift check 用です。従来の展開状態を引き継ぐため、manifest のファイル名 `~/.agents/.dotfiles-skills-manifest.json` は互換性維持の目的で残しています。
 
+## Vendor Skill（deploy 時に upstream から fetch）
+
+外部 repository の Skill を無改変のまま導入する場合、**生成物 tree は git に commit しない**。
+commit されるのは pin と selection を書いた lock だけで、deploy(または `scripts/sync-vendor.ts fetch`)が
+pinned commit を sparse clone で cache に取得し、そこから `~/.agents/skills` へ展開する。
+
+```text
+vendor/
+  pstack.lock.json    # upstream pin（repo・ref・path）と selection list（これだけ git 管理）
+~/.cache/dotfiles-skills/vendor/pstack/<sha>/
+  skills/<name>/      # deploy 時に fetch される pinned tree（git 外・sha256 cache）
+  LICENSE             # upstream license の写し
+  VERSION.json        # 取得された ref
+```
+
+- `deploy.ts` は `vendor/*.lock.json` を読み、cache が無ければ fetch してから selection だけを
+  `<vendor>-` prefix 付きで `~/.agents/skills` へ flat に展開する（例: `pstack-poteto-mode`）。
+  selection が 1 つでも upstream に欠けたら fail closed で deploy を中止する。
+- ref はフル SHA pin が既定（再現性優先）。追従は `bump` で行い、新旧 skill の digest 差分要約
+  （added/removed/changed）を表示してから lock の pin を更新する。branch 名を ref に書くこともでき、
+  その場合は deploy 時に head SHA へ解決される。
+
+```bash
+node scripts/sync-vendor.ts fetch pstack        # pinned ref を cache へ取得
+node scripts/sync-vendor.ts check pstack        # cache を lock と検証（書き込みなし）
+node scripts/sync-vendor.ts bump pstack [ref]   # upstream 最新(既定 branch head)または指定 ref へ pin 更新
+```
+
 ## 検証
 
 ```bash

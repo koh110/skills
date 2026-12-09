@@ -17,6 +17,7 @@
   "include": [
     "deploy.ts",
     "lib/**/*.ts",
+    "scripts/**/*.ts",
     "tests/**/*.ts",
     "skills/change-target-gate/scripts/change-target-gate.ts",
     "skills/change-target-gate/scripts/change-target-gate.test.ts"
