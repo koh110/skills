@@ -39,7 +39,9 @@ CI failureの個別patternは [CI troubleshooting](ci-troubleshooting.md) を参
 
 - 複数repository、worktree、PRが存在する場合、mutation直前に対象を再読込する
 - pushしたbranch、remote branch、PR `headRefOid`は別々にread-backし、同じOIDであることを確認する
-- `OPEN`でないPRへpushしても、既存PRが再open・再targetされるとは限らない。`CLOSED`/`MERGED`のPRは状態を確認してから新規PRが必要か判断する
+- 既存PRのbranchへpushする前に、PRの`state`を単独のcommandで読む。`OPEN`でなければpushしない(merge後に削除されたbranchが再作成され、既存PRは再openも再targetもされない)。state確認とpushを1つのcommandに連結しない。`CLOSED`/`MERGED`なら、新規PRが必要かを判断する
+- PRを新規作成する前に、同じfileを変更するopen PRを検索する。同じ問題を扱うPRがあれば作成せずに報告する
+- 長く止まっていたPRを再開またはmergeする前に、現在のbaseをlocalで取り込んでtestを実行する。古いheadで通ったCIと`mergeable`は、進んだbaseとの意味的な衝突を検出しない
 - PR baseが進み、候補の変更範囲に影響する場合は、親skillのbase/OID検証、rebaseまたはmerge、全local gate、fresh review、再pushをやり直す
 - `mergeable`、`mergeStateStatus`、CI、review、deployは別の状態として報告する。`pending`、`skipping`、`no checks reported`をPASSへ読み替えない
 
