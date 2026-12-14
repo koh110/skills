@@ -36,7 +36,7 @@ gh pr merge -R <owner/repo> <number> --rebase \
 
 上記は方式未指定時の既定例である。policyまたは明示依頼が別方式を選んだ場合は、`--rebase`を`--merge`または`--squash`へ置き換え、選んだ方式を明示する。
 
-直後にPRの`state`、`mergedAt`、`mergeCommit`、実際の`baseRefName`を一度read-backする。適用policyがbranch OIDの追加証跡を要求する場合だけ、そのPRの`baseRefName`のOIDを確認し、常にdefault branchを取得しない。merge済みとexact merge SHAを確認したら、同じ事実を別skillで再検証しない。`--auto`、`--admin`、branch削除、worktree cleanup、Issue closeは別操作であり、各操作の明示依頼なしに実行しない。
+直後にPRの`state`、`mergedAt`、`mergeCommit`、実際の`baseRefName`を一度read-backする。適用policyがbranch OIDの追加証跡を要求する場合だけ、そのPRの`baseRefName`のOIDを確認し、常にdefault branchを取得しない。merge済みとexact merge SHAを確認したら、同じ事実を別skillで再検証しない。`--auto`、`--admin`、manual branch deletion、worktree cleanup、Issue closeは別操作であり、対象を示す明示依頼なしに実行しない。repository-configured automatic head-branch deletionは明示的なmergeの一部として尊重し、停止条件にせず、結果をread-backして報告する。
 
 ## 3. Deploy（依頼された場合だけ）
 

@@ -33,6 +33,7 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 - primary checkoutの既存変更をstash/reset/branch-switchで片付けない。誤ったcheckoutで編集した場合はpatchで移し、両側のstatus/diffを確認してからsource側を消す。shared stash stackを移植元の特定なしに `pop` しない。
 - 最初のlocal file/branch writeの前に、repository root、選んだworktree path、branch、HEAD、statusを確認する(remote-only PR read/mergeは除く)。
 - linked worktreeかどうかはpathや作成元ではなく `git-dir` と `git-common-dir` の比較で判定する。`git worktree list` と矛盾したらwriteを止める。
+- PR headのrebase/push前に `git worktree list --porcelain` を全件確認する。repository root外や別runtime管理下のworktreeも検索対象に含め、対象branchを使うworktreeはHEAD・tracked/untracked/ignored状態・diffを調べる。別worktreeをclean/reset/checkout/rebaseせず、その未コミット状態を壊さないことを確認する。変更の対象・由来・関係が不明、またはcandidateと競合して安全に保持できない場合は、履歴を書き換える前に停止する。
 - 新しいworktreeには必ずlocal branchを付ける。用途を問わず `--detach`、raw SHA単独、remote-tracking ref単独でdetached HEADを作らない。
 - detached HEADのままcommit/rebase/pushしない。必要ならその場でlocal branchを作り、既存変更がstatus/diffに残っていることを確認する。
 - baseは明示されたPR targetか、remote defaultをauthoritative metadataから解決する。`main` / `master` を推測しない。
