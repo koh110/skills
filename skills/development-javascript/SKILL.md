@@ -13,7 +13,8 @@ node <このskillのdirectory>/scripts/check.ts [files...]
 ```
 
 - filesを省略するとgitの変更ファイル(未追跡を含む)を対象に、`vp fmt`(書き込み) → `vp lint` の順で実行する。`--check` を付けるとformatを書き込まず確認だけ行う
-- 既存fileでは最初に`--check`を実行する。formatterが引用符・セミコロン・改行など既存範囲まで一括変更する場合、そのformat-only churnを機能変更へ混ぜない。format-only変更として分離するか、対象変更だけを残す
+- 既存fileでは最初に`--check`を実行する。formatterが引用符・セミコロン・改行など既存範囲まで一括変更する場合、そのformat-only churnを機能変更へ混ぜない。format-only変更として分離するか、対象変更だけを残す。`--write`後も既存の手書き改行や折返しが大量に変わるなら設定を推測してwriteを繰り返さず、意味変更のあるfileは基準版へ戻して意味変更だけを再適用し、format-onlyのfileは基準版に戻す。その後、実際に選んだ設定で再checkする
+- workspace固有のformatter設定がなくrootの`vp fmt`既定値が既存コードと異なる場合、write実行で既存file全体を再formatしない。変更前の隣接コードに揃えた明示的な一時configでformat/checkを行い、lintは別に実行する。設定追加は依頼scopeに含まれない限り行わない
 - checkerの失敗は、base(clean base worktree、または`git show <base>:<path>`の書き出し)とcandidateを同一設定・同一file listで実行して切り分ける。candidateだけにあるerror・formatter差分と、変更行に出ているerrorは解消し、変更行のwarningは個別に確認する。base既存の診断はbaseline debtとして分けて報告し、lint/format gateをcleanと報告しない
 - projectにlint/format設定(`vite.config.*` の `lint`/`fmt`、oxlint/oxfmt、eslint/prettier/biome/dprintの設定ファイル、またはそれらのpackageへの依存)がある場合はproject設定を優先し、skillのlint設定でのみ定義されたruleは適用しない。`vite-plus` 依存があり、既存の検証で `vp fmt` / `vp lint` を使っているprojectも、明示設定がなくてもvpの既定値をproject設定として扱う。vp以外のtoolの場合はscriptがその旨を表示してskipするので、projectのscriptでlint/formatを実行する
 - project設定が無い場合はskillの設定(`lint/oxfmt.json`、`lint/oxlint.json`、`lint/plugin.mjs`)を使う
@@ -122,6 +123,7 @@ npm install --global --prefix "$TMPDIR/install-prefix" --offline --no-audit --no
 - 既存の `.mjs` 実行entrypointを `.ts` へ移す場合は、`package.json` の実行・syntax-check script、`tsconfig` の対象、test discovery、READMEやcron/deployの起動参照を同じ変更で更新し、旧entrypoint参照を検出する回帰testを追加する
 - JavaScriptからTypeScriptへの移行では、型guardの厳格化が旧実装で許容していた入力（特に`null`・未指定値・空値）を拒否しないか、既存validatorと呼出先の挙動を照合する。意図した契約変更でない限り同じruntime effectへ正規化し、境界値をoffline regression testで固定する
 - 外部APIを呼ぶcollectorの移行確認では、明示承認なしに実APIを実行せず、型検査とfake-client/unit testsを使う。実APIでの確認が必要なら別の承認ゲートとして扱う
+- discord.js の `Interaction#reply` / `followUp` の options object は call site で inline で渡す。payload を const に切り出すと `flags` の enum 型が widened して "No overload matches this call" になる。embed と text など shape の違う payload を union 型でもまとめず、分岐ごとに object literal を渡す
 
 ## Node.js CLI Tool Guidelines
 
