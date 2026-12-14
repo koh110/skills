@@ -48,4 +48,4 @@ product ownerがresidual inconsistencyを明示的に受け入れ、review gate�
 
 ## Review時の注意
 
-review findingを暗黙のoutbox/worker architecture変更へ変換しないでください。新しいdurable execution boundaryを導入する場合は、実装前にspecification、failure-state model、operational contract、独立したadversarial reviewが必要です。
+review findingを暗黙のoutbox/worker architecture変更へ変換しないでください。新しいdurable execution boundaryを導入する場合は、実装前にspecification、failure-state model、operational contractが必要です。独立したadversarial reviewは明示的に要求された場合のみ実施する。

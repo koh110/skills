@@ -1,6 +1,6 @@
 # Reliable event workflow review checklist
 
-このchecklistはimplementation templateではなく、adversarial reviewの入力として使います。
+このchecklistはimplementation templateではなく、specの回答シートとして使う。独立adversarial reviewが明示的に要求された場合のみ、そのreviewの入力としても使う。
 
 ## Producerとtransaction
 

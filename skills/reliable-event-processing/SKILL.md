@@ -33,7 +33,7 @@ synchronous DB + external APIのfailure matrixとdurable convergence要件につ
 5. business mutation、operation idempotency record、outbox insertionをatomicにする。production、local development、CIで実際に必要なtransaction prerequisiteを満たす。
 6. 実装前に、すべてのevent typeについて完全なversioned wire envelopeと正確なruntime schemaを書く。event ID、destination、operation ID、payload、ordering metadata、serialization/size limitを含める。
 7. queue publication、claim/lease、acknowledgment、retry、callback、DLQ archive/re-drive、observability、operator runbookのcontractを明示する。「安全にretryする」のような曖昧な文章だけに依存しない。
-8. 実装前に独立したadversarial reviewを行う。仕様全体のgateには `spec-drilldown` を使う。
+8. 実装前に独立したadversarial reviewを行うのは明示的に要求された場合のみ（standing review routeは存在しない）。仕様全体のgateには `spec-drilldown` を使う（spec-drilldown自体もreview要求が条件付き）。
 
 ## Materialized read-model publication
 
@@ -78,4 +78,4 @@ root authenticationを有効にしたMongoDB transaction topologyでは [referen
 - [ ] unknown producer resultとduplicate deliveryに明示的なrecovery behaviorがある。
 - [ ] re-drive identity、auth/method/status contract、receipt retentionを確認している。
 - [ ] local/CI transaction topologyとprovider/sourceのread-only probeを独立して確認している。
-- [ ] 実装開始前に独立adversarial reviewが完了している。
+- [ ] 独立adversarial reviewが明示的に要求された場合、実装開始前に完了している。
