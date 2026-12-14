@@ -52,7 +52,7 @@ root `SKILL.md` はtrigger/routerとして簡潔にし、詳細はreferences/scr
 
 - そのskillを利用するときに適用するuser/repository preference
 - quality threshold、decision boundary、mandatory gate
-- 例: code-reviewで2ファイル以上をreview必須にする、git-workflowでdedicated worktreeを使う
+- 例: git-workflowでdedicated worktreeを使う
 
 model名やruntime tool名は入れません。
 
@@ -84,8 +84,6 @@ incident timeline、特定PRの経緯、一時的service behavior、timestamp付
 
 ## Examples
 
-- review finding schema → `code-review/SKILL.md`
-- 2ファイル以上ならreview必須 → `code-review/policies/default.md`
 - Claude Codeのworktree path → `git-workflow/adapters/claude-code.md`
 - Astraでspec質問を過剰に増やさない → `spec-drilldown/profiles/openai/gpt-6-astra.md`
 - 特定APIの一時障害 → durable record
