@@ -20,8 +20,10 @@ Git操作のportableな安全contractです。一般的なGitの注意は書か�
 ## Read only the scenario you need
 
 - 既存PR 1件のdirect merge/deployだけで、taskがcode/PR metadataを編集しない → `references/merge-and-deploy-fast-path.md` だけを読む。
-- 明示的なauto-merge有効化 → `references/github-pr-workflow.md` の `Enable Auto-Merge` sectionだけを読む。
-- PR/Issueの作成・本文更新、CI failure、Issue/Project intake、複数PR fan-in → `references/github-pr-workflow.md` の該当sectionだけを読む。
+- PR/Issueの作成・本文更新、Issue/Project intake、複数PR fan-in、CI statusの確認 → `references/github-pr-workflow.md` を読む。
+- CI failureの診断と修正 → `references/ci-troubleshooting.md` を読む。
+- fast path以外のmerge、明示的なauto-merge有効化 → `references/merging.md` を読む。
+- 定期実行のPR maintenance（conflict rebaseの自動化） → `references/scheduled-pr-maintenance.md` を読む。
 - 別scenarioのprocedureを重ねて適用しない。
 
 root checkoutの利用可否、worktreeの要否と置き場所、branch naming、署名失敗時のunsigned commit可否、既存PRの分割可否はpolicyで決める。policyを読むことはすべてのGitHub操作で必須。

@@ -2,6 +2,8 @@
 
 一般的なtest/lint/type/build failureの診断はここに書かない。logから原因を取り違えやすいpatternだけを置く。
 
+CI auto-fixの試行は最大3回までとし、解消しなければユーザーへ戻します。permission/auth failureの修正としてworkflowの `permissions:` を変更する場合は、auto-fixせずユーザー判断へ戻します。
+
 ## Secret-Scanning Failures
 
 **Diagnosis:**
@@ -61,3 +63,71 @@ When `aws-actions/configure-aws-credentials` reports `The web identity token pro
 
 **Verification:**
 - Confirm both upload and download succeed in a fresh run, then inspect any later failure as a separate cause.
+
+## CI pitfall: rebasing onto a newer workspace can activate a base-branch lint failure
+
+When a rebase brings a newly added workspace or base-branch path into a PR's shared lint override, a previously green PR can fail on pre-existing code that is outside the PR's original diff. Confirm the failure on the rebased head, inspect which config change activated the path, and prefer the smallest contract-preserving fix: scope the rule to packages that implement the relevant convention, or add the missing implementation only when the repository's architecture requires it. Do not silently weaken the rule for all packages or claim the old CI result still covers the rebased head. Run the affected workspace's exact CI commands locally, then push and verify the new remote checks.
+
+## CI pitfall: frontend E2Eがschema生成前提のworkspace importを解決できない
+
+フロントエンドE2Eがworkspace内の生成済みschema（例: `schema/src/index`）をimportする場合、依存関係のinstallだけでは生成ファイルが存在せず、CIのVite起動時にimport解決エラーになることがある。ローカルで生成物が残っていると見落としやすい。
+
+安全な修正パターン:
+
+1. E2E jobをクリーンcheckout相当の状態で再現する。
+2. `npm install`の後、E2E実行前にschema生成コマンド（例: `npm run build -w schema`）を明示的に実行する。
+3. 生成後にPlaywrightを実行し、ローカルでも同じ順序で検証する。
+4. schema生成が必要なfrontend CIのpath filterにschemaとworkflowを含め、生成漏れを別PRで見逃さないようにする。
+
+## CI pitfall: dependency-bump PRs that accidentally tighten TypeScript frontend config
+
+In JavaScript/TypeScript monorepos, a dependency-update PR may also change frontend `tsconfig.json` settings such as `strict`, `moduleResolution`, `rootDir`, or DOM libs. When CI starts failing with a very large wave of unrelated frontend type errors immediately after the bump, the safest fix is often to separate configuration tightening from package upgrades.
+
+Safe fix pattern:
+
+1. Inspect the diff for frontend `tsconfig.json` alongside the dependency updates.
+2. If the PR intent is dependency refresh rather than a strictness migration, revert the newly tightened `tsconfig` options to the pre-bump settings first (for example removing newly added `strict`, restoring `dom.iterable`, or switching `moduleResolution` back to the previous value).
+3. Re-run the exact frontend CI commands locally (for example `npm run build:tsc -w packages/frontend`, `npm run build -w packages/frontend`, `npm run lint -w packages/frontend`).
+4. Only start touching application source files if errors remain after the config rollback.
+5. Push the minimal config-only fix and confirm the rerun GitHub checks go green.
+
+This avoids turning a package-maintenance PR into a risky cross-cutting type-migration.
+
+## CI pitfall: a newly added `workflow_dispatch` file is not dispatchable before merge
+
+GitHub only receives `workflow_dispatch` events for workflow files that exist on the default branch. A new manual bootstrap workflow added only on a PR/head branch therefore cannot be started with `gh workflow run`, even when passing `--ref <head-branch>`.
+
+Safe pre-merge bootstrap pattern:
+
+1. Reuse the path of an existing manual workflow that is already present on the default branch.
+2. Add a temporary typed choice input such as `operation: [deploy, bootstrap]` on the PR branch.
+3. Put bootstrap and deploy in separate jobs with explicit `github.ref`, input, and least-privilege job-level `permissions` conditions.
+4. Dispatch the existing workflow path with `--ref <head-branch>` and select the bootstrap operation; GitHub resolves the workflow definition from that ref.
+5. Remove the temporary key-based bootstrap input/job after the new authentication path is verified.
+
+Do not merge an unverified bootstrap workflow merely to make it dispatchable, and do not leave a legacy credential path reusable after migration.
+
+## Verification pitfall: local generation can dirty tracked artifacts
+
+CI commands that generate registries, sitemaps, manifests, or verification metadata may leave tracked files changed even when tests pass. Before committing or pushing, inspect `git status --short` and `git diff`; distinguish intended PR changes from test-generated output, restore only known generated files that are not part of the PR, and require a clean worktree. Never push unreviewed generator output.
+
+## CI pitfall: self-hosted runner待ちでstep未開始のcancelled run
+
+dynamicなself-hosted runnerのlabelを `runs-on` に使うworkflowで、jobが長時間 `queued` のまま、または `steps: []`・`runner_name: ""` のままcancelledになった場合、source failureのログが存在しないrunner provisioning/availability問題として扱う。失敗stepがない状態でアプリケーションコードを推測修正しない。
+
+1. exact head SHAを確認してから、対象runを一度だけ安全にrerunする。
+2. rerun後もrunnerが割り当てられずpendingなら、job label、runner APIの利用可能数、`gh run view` の状態を記録する。
+3. code fix成功とは報告せず、CIは再実行待ち／外部runner障害として報告する。
+
+## Verification pitfall: local infra unavailable, remote CI still required
+
+If the root cause is clear and the code fix is complete, but local Docker/service access is blocked by the execution environment, do not stop at "could not verify locally" if you can still safely progress.
+
+Instead:
+
+1. Verify the highest-signal local subset that does not require the missing infra.
+2. Push the fix to the PR head branch when permitted.
+3. Re-check the GitHub PR checks and wait for the new run.
+4. Report both facts clearly: what you verified locally, and that final validation came from real GitHub CI.
+
+This keeps the workflow grounded in real execution without inventing local success.
