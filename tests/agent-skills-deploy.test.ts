@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile, lstat } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile, lstat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -165,6 +165,43 @@ test('high-level deploy is idempotent for Claude compatibility symlinks', async 
     check: true,
   })
   assert.equal(second, true)
+})
+
+test('high-level deploy removes Claude symlinks for skills deleted from source', async (t) => {
+  const f = await fixture()
+  t.after(() => {
+    return rm(f.root, { recursive: true, force: true })
+  })
+
+  await mkdir(join(f.sourceDir, 'removed'), { recursive: true })
+  await writeFile(join(f.sourceDir, 'removed', 'SKILL.md'), '# removed\n')
+  assert.equal(
+    await deployAgentSkills({ sourceDir: f.sourceDir, homeDir: f.root, runtimes: ['claude'] }),
+    true,
+  )
+
+  const claudeSkillsDir = join(f.root, '.claude', 'skills')
+  const foreignTarget = join(f.root, 'elsewhere', 'foreign')
+  await mkdir(foreignTarget, { recursive: true })
+  await symlink(foreignTarget, join(claudeSkillsDir, 'foreign'), 'dir')
+  await symlink(join(f.root, 'missing'), join(claudeSkillsDir, 'dangling-foreign'), 'dir')
+
+  await rm(join(f.sourceDir, 'removed'), { recursive: true })
+  assert.equal(
+    await deployAgentSkills({ sourceDir: f.sourceDir, homeDir: f.root, runtimes: ['claude'] }),
+    true,
+  )
+
+  await assert.rejects(() => {
+    return lstat(join(claudeSkillsDir, 'removed'))
+  }, /ENOENT/)
+  await assert.rejects(() => {
+    return lstat(join(f.root, '.agents', 'skills', 'removed'))
+  }, /ENOENT/)
+  assert.equal((await lstat(join(claudeSkillsDir, 'example'))).isSymbolicLink(), true)
+  // canonical外を指すlinkはこのrepoの所有物ではないので残す。
+  assert.equal((await lstat(join(claudeSkillsDir, 'foreign'))).isSymbolicLink(), true)
+  assert.equal((await lstat(join(claudeSkillsDir, 'dangling-foreign'))).isSymbolicLink(), true)
 })
 
 test('Claude drift check ignores top-level entries owned by other tools', async (t) => {
