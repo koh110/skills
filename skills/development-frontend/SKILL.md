@@ -6,7 +6,7 @@ description: 'TRIGGER when: creating or editing .tsx/.jsx/.css/.scss files, crea
 ## General Guidelines
 
 - 共通UIを優先して利用する
-- 共通するデザイン等は共通UIにリファクタリングする
+- 同じデザインの重複を見つけたら共通UIへの切り出しを提案する。依頼されていないリファクタリングは行わない
 - 各ガイドラインのNG/OKコード例は [references/react-patterns.md](references/react-patterns.md) にある
 
 ## Zod Guidelines
@@ -28,7 +28,6 @@ description: 'TRIGGER when: creating or editing .tsx/.jsx/.css/.scss files, crea
 
 ## React Guidelines
 
-- 後方互換性は必要ない
 - ReactのコンポーネントはArrow Functionではなく通常のFunctionを利用する
 - useEffectを変更検知で利用することを禁じる
   - 下記のドキュメントを参考に必要な場合に限りuseEffectを利用
@@ -69,4 +68,4 @@ description: 'TRIGGER when: creating or editing .tsx/.jsx/.css/.scss files, crea
     - `Result<T, string>` 型で返す
   - **POST/PUT/DELETE（データ変更）**: Proxy経由のクライアントサイド関数で実装する
     - `features/` 配下のclient.tsにAPI関数を定義し、`/proxy/api/...` 経由でリクエストする
-    - ダイアログコンポーネントでは `onSubmit` + `useState` で状態管理し、成功時は `onSuccess` コールバックで親に通知する
+    - ダイアログコンポーネントでは `onSubmit` で送信し、送信中・errorなどのsubmit状態だけを `useState` で持つ（formの値はreact-hook-formで持つ）。成功時は `onSuccess` コールバックで親に通知する

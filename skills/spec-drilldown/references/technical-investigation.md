@@ -26,7 +26,7 @@ training knowledgeだけを根拠にcurrentな外部contractを固定しませ�
 
 ## 現行実装の実測基準点
 
-drill-down の「現行実装/観測事実」節は、push 対象にする exact head（origin を fetch 後の main）で実測する。session 内の要約・古い checkout からの事実をそのまま引用しない。type 名・export・常量は rename され得るため、引用前に現 head の grep/read で確認する。すでに提出済みの文書と事実が食い違ったら、置き換える側の本文に新旧と測定 head を明記する。
+drill-down の「現行実装/観測事実」節は、push 対象にする exact head（fetch 後の PR target/base branch。未指定なら remote default branch）で実測する。session 内の要約・古い checkout からの事実をそのまま引用しない。type 名・export・常量は rename され得るため、引用前に現 head の grep/read で確認する。すでに提出済みの文書と事実が食い違ったら、置き換える側の本文に新旧と測定 head を明記する。
 
 ## 既存capabilityの再利用
 

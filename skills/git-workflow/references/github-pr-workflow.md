@@ -10,7 +10,7 @@ PR操作はGit操作から独立した作業ではありません。親skillで�
 
 1. **Candidate** — intendedなtracked / untracked / generated filesが特定されている
 2. **Verified locally** — candidateに対するrepository-native verificationが完了している
-3. **Reviewed** — exact final candidateに対する独立reviewがqualified verdictを返している
+3. **Reviewed** — 独立reviewが明示的に要求された場合だけの状態。exact final candidateに対する独立reviewがverdictを返している
 4. **Committed** — named local branch上の既知のcommitに意図した変更が入っている
 5. **Published** — remote branchがそのcommitを指している
 6. **PR verified** — PR metadataとchanged-file listがremote headと一致している
@@ -42,7 +42,7 @@ CI failureの個別patternは [CI troubleshooting](ci-troubleshooting.md) を参
 - 既存PRのbranchへpushする前に、PRの`state`を単独のcommandで読む。`OPEN`でなければpushしない(merge後に削除されたbranchが再作成され、既存PRは再openも再targetもされない)。state確認とpushを1つのcommandに連結しない。`CLOSED`/`MERGED`なら、新規PRが必要かを判断する
 - PRを新規作成する前に、同じfileを変更するopen PRを検索する。同じ問題を扱うPRがあれば作成せずに報告する
 - 長く止まっていたPRを再開またはmergeする前に、現在のbaseをlocalで取り込んでtestを実行する。古いheadで通ったCIと`mergeable`は、進んだbaseとの意味的な衝突を検出しない
-- PR baseが進み、候補の変更範囲に影響する場合は、親skillのbase/OID検証、rebaseまたはmerge、全local gate、fresh review、再pushをやり直す
+- PR baseが進み、候補の変更範囲に影響する場合は、親skillのbase/OID検証、rebaseまたはmerge、全local gate、再pushをやり直す。独立reviewが明示的に要求されている場合は、新しいcandidateでreviewもやり直す
 - `mergeable`、`mergeStateStatus`、CI、review、deployは別の状態として報告する。`pending`、`skipping`、`no checks reported`をPASSへ読み替えない
 
 ## 1. Creating or Updating a PR
