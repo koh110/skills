@@ -74,8 +74,8 @@ description: 'アプリケーション実装で、実装手段の選択、I/O、
 
 ## Platform Constraint Guidelines
 
-- クラウド/プラットフォームの制約に当たって回避策を設計する前に、**その制約自体を持たない代替サービス・後継機能がないかを必ず調査する**。制約は「所与の事実」ではなく「そのサービス世代の制約」であることが多い（例: classic EventBridge Rules はスケジュールをデフォルトバスにしか置けないが、後継の EventBridge Scheduler は Universal Target で任意のバス/API へ直接配信できる）
-- **「1回のAPI呼び出しを仲介するだけの Lambda/Functions/コンテナ/スクリプト」を追加する場合は、Implementation Selection の native 機能確認を必ず実施する**。直接統合が見つからなかった場合のみグルーコードを採用し、その調査結果を設計コメントに残す
+- クラウド/プラットフォームの制約に当たって回避策を設計する前に、その制約自体を持たない代替サービス・後継機能がないかを調査する。制約は「所与の事実」ではなく「そのサービス世代の制約」であることが多い（例: classic EventBridge Rules はスケジュールをデフォルトバスにしか置けないが、後継の EventBridge Scheduler は Universal Target で任意のバス/API へ直接配信できる）
+- 「1回のAPI呼び出しを仲介するだけの Lambda/Functions/コンテナ/スクリプト」を追加する場合は、先に Implementation Selection の native 機能確認を行う。直接統合が見つからなかった場合のみグルーコードを採用し、その調査結果を設計コメントに残す
 - 回避策を含む plan をレビューに出すときは、依拠している制約に出典（公式ドキュメント/検証結果）を添える。出典を示せない制約は思い込みの可能性があるため、その場で再調査する
 
 ## Database Schema Design Guidelines

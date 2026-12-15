@@ -38,6 +38,7 @@ description: 'TRIGGER when: creating or editing .tsx/.jsx/.css/.scss files, crea
   - パフォーマンスに問題が発生した場合のみ利用を検討する
 - propsはinterfaceではなくtypeで定義する
 - 既に存在する型は再定義を禁じ推論で導出する（propsに限らずコンポーネント内のすべての型に適用）
+  - 導出元の優先順と判断フローは [references/type-inference.md](references/type-inference.md) にある
 - コンポーネント表示/非表示の制御はActivityコンポーネントを利用する
   - `import { Activity } from 'react'`（React 19.2+）
   - `<Activity mode={condition ? 'visible' : 'hidden'}>` パターンを使用する

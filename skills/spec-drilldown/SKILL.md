@@ -32,7 +32,7 @@ description: '新規機能やarchitectureの実装前に、materialな曖昧さ�
 7. **Adversarial review**: reviewが要求される場合、spec単体で実装できるかを独立contextで検査する。contractは [references/adversarial-review.md](references/adversarial-review.md)。
 8. **Handoff**: material decisionとrequired reviewが閉じたcanonical specを実装入力にする。
 
-## Question Categories
+## Questions to the user
 
 ユーザー判断が必要なときは、実装を分岐させる項目だけを質問します。固定の質問数や往復回数をこのskillでは定義しません。調査で決まることをユーザーへ転送しないことを優先します。
 

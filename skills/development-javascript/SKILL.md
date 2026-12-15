@@ -113,7 +113,7 @@ npm install --global --prefix "$TMPDIR/install-prefix" --offline --no-audit --no
 - npm workspaces monorepoで他packageを参照する場合、tsconfigの `paths` エイリアスを禁じる
   - `paths` はpackage.jsonの `exports` マップ検証をバイパスし、存在しないsubpath importがコンパイルを通って実行時の `ERR_PACKAGE_PATH_NOT_EXPORTED` で初めて発覚する
   - 代わりにProject References（参照先packageは `composite: true` と `declarationMap: true`）に一本化する
-- 可能な場合は必ず `as const` を記述する
+- 値を変更しない定数のobject/array literal（値の一覧、設定値など）には `as const` を付ける
 - TypeScriptファイルを直接実行する場合はNode.jsのnative type strippingを利用する
   - Node.js 22.18.0 / 23.6.0以降はデフォルト有効のため `--experimental-strip-types` フラグは付与しない（`node file.ts` で実行する）
   - `ts-node`, `tsx` の利用を禁じる
