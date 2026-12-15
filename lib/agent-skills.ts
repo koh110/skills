@@ -12,7 +12,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import type { Dirent } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 
 export type AgentRuntime = 'claude' | 'codex' | 'copilot'
 type SkillConflict = { path: string; reason: string }
@@ -20,7 +20,12 @@ type SkillManifest = { version: 1; entries: string[]; paths: Record<string, stri
 type SkillDeployConflict = Error & { name: string; conflicts: SkillConflict[] }
 type RuntimeChange = {
   path: string
-  action: 'create-symlink' | 'replace-symlink' | 'remove-legacy' | 'replace-with-symlink'
+  action:
+    | 'create-symlink'
+    | 'replace-symlink'
+    | 'remove-legacy'
+    | 'replace-with-symlink'
+    | 'remove-stale-symlink'
 }
 type RuntimeMode = 'remove' | 'symlink'
 
@@ -400,6 +405,24 @@ export async function reconcileRuntimeSkills({
       await rm(actual, { recursive: true, force: true })
       if (mode === 'symlink') await symlink(expected, actual, 'dir')
     }
+  }
+
+  // canonicalから消えたskillを指すsymlinkを掃除する。上のloopはcanonicalに
+  // 現存するskill名しか見ないため、ここで拾わないとリンク切れのまま残る。
+  // 判定はlink先がcanonicalDir直下であることに限定し、他toolのlinkや実体には触れない。
+  const currentNames = new Set(names)
+  const runtimeEntries: Dirent[] = (await exists(runtimeSkillsDir))
+    ? await readdir(runtimeSkillsDir, { withFileTypes: true })
+    : []
+  for (const entry of runtimeEntries) {
+    if (!entry.isSymbolicLink()) continue
+    const linkPath = join(runtimeSkillsDir, entry.name)
+    const target = resolve(runtimeSkillsDir, await readlink(linkPath))
+    if (dirname(target) !== resolve(canonicalDir)) continue
+    if (currentNames.has(basename(target))) continue
+
+    changes.push({ path: linkPath, action: 'remove-stale-symlink' })
+    if (!check) await rm(linkPath, { force: true })
   }
 
   if (conflicts.length > 0 && !force) {
