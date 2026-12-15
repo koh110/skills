@@ -15,7 +15,7 @@ description: 'アプリケーション実装で、実装手段の選択、I/O、
 
 # Development Application
 
-このskillはmodel/runtimeをまたいで再利用できるengineering knowledgeを定義します。reviewを必須にする条件、仕様書を必須にする条件、compatibility方針、質問/停止条件、完了時の検証範囲などのworking agreementはこのskillでは定義しません。
+このskillはmodel/runtimeをまたいで再利用できるengineering knowledgeを定義します。reviewを必須にする条件、仕様書を必須にする条件、compatibility方針一般（永続化stateのmigrationは「Persisted State Migration」に記載）、質問/停止条件、完了時の検証範囲などのworking agreementはこのskillでは定義しません。
 
 ## Implementation Selection
 
@@ -35,6 +35,11 @@ description: 'アプリケーション実装で、実装手段の選択、I/O、
 - 新しいdependency、abstraction、wrapper、service、config、compatibility layerを追加する場合は、上位の選択肢で解決できない理由を説明できること
 - コード行数の少なさ自体を目的にしない。可読性、保守性、型安全性、既存の言語別skillのstyleを優先する
 - この順序を理由に、必要なvalidation、authorization、error handling、transaction、data integrity、accessibility等を削らない
+
+## Persisted State Migration
+
+- 永続化stateのschemaに新しい必須fieldを追加するときは、旧versionのデータをversioned migrationで現行形式へ変換してから現行validator・処理へ渡す。旧データとの互換性だけを理由に現行型のfieldをoptionalにしたり、現行処理へlegacy fallbackを残したりしない。
+- 旧形式の型・validatorはmigration入力にだけ閉じ込め、現行型は必須fieldを含む厳格なschemaにする。migration後のread結果が現行形式になること、次のwriteで現行versionが永続化されること、現行versionで必須fieldを欠くデータが拒否されることをtestする。
 
 ## General Guidelines
 
