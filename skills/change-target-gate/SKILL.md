@@ -33,7 +33,7 @@ PRのtarget/base branchを先に確定し、作業branchは必ずそのtarget br
 - target branchが存在しない、fetchしたOIDが一致しない、PRのbaseと作業時のtargetが異なる場合は停止する
 
 ```bash
-PR_TARGET_BRANCH=release/1.x "$CHANGE_TARGET_GATE_BIN" verify \
+"$CHANGE_TARGET_GATE_BIN" verify \
   --repo "$TARGET_REPO" \
   --policy /path/to/change-target-policy.json \
   --manifest path/to/change-target-manifest.json \

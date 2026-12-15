@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: 'Git repositoryとGitHub deliveryでcontext確認、branch/worktree、commit/rebase/push、conflict、PR/CI read-back、cleanupを安全に行うときに使う。'
+description: 'Git repositoryで後からcommit/reviewされるfileを編集する前（最初のfile editの前）と、branch/worktree、commit/rebase/push、conflict、GitHubのPR/CI read-back、cleanupを行うときに使う。'
 ---
 
 ## Package overlays
