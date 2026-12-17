@@ -48,6 +48,7 @@ CI failureの診断と修正（auto-fixの試行上限を含む）は [CI troubl
 - review対応の途中でPRのscopeが当初の目的を超えて広がったら、pushを続ける前に、追加分を別PRへ分けるかをユーザーに確認する
 - review commentやreviewの回を参照するときは、通し番号ではなくcomment/reviewのIDかURLと対象commit SHAで指す。通し番号はcontextの要約をまたぐとずれる
 - `mergeable`、`mergeStateStatus`、CI、review、deployは別の状態として報告する。`pending`、`skipping`、`no checks reported`をPASSへ読み替えない
+- PR を新規作成・更新したら、報告にその事実と PR URL・状態を明示する。既存 PR への追加だけを「同じ PR に入れた」と伝え、PR を作成・更新したことが報告から読み取れない状態にしない
 
 ## 1. Creating or Updating a PR
 
