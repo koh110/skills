@@ -64,6 +64,7 @@ RUN npm install --min-release-age=7
 - `omit-lockfile-registry-resolved=true` と併用する前に、npm/cli#9715 の修正が利用する npm リリースに含まれていることと、`npm ci` の回帰テストを確認する。少なくとも npm 11.19.1 / 12.2.0 では、lockfile から `resolved` が省略されると、除外対象でも `npm ci` が `ETARGET` になることを確認した。修正が未収録ならこの組み合わせを避け、`resolved` を保持する lockfile で確認する
 - 脆弱性修正では最初に`npm audit --json`のbaselineと`npm audit fix --dry-run --json`の提案・依存経路を保存する。件数削減だけを目的に`--force`を使わず、major updateは互換性とworkspace全体への影響を検証して採否を判断する
 - npm workspacesではroot overridesと各workspaceの直接依存を照合し、rootからlockfileを更新する。変更後は`npm ci --ignore-scripts`、audit、native test/build/typecheck/lintを実行し、baselineとfinalのseverity件数を分けて記録する
+- `npm install-scripts approve --dry-run`はread-onlyと仮定しない。実行前後で`package.json`を比較し、`allowScripts`等の追加を確認する。承認が目的でなければ意図しないpin追加だけを戻す。pending scriptの一覧確認は`npm install-scripts ls`を使い、manifestへの設定書込みとlifecycle scriptの実行は別々に確認する
 - npm lifecycle scriptがinstall後のpackage/dependency manifestを変更する場合は、専用worktreeでpacked artifactを一時prefixへinstallし、変更対象fieldをinstalled manifestからread-backする。`npm pack --dry-run`は含有fileの確認であり、install後の状態やlifecycle scriptの実行を証明しない。`allow-scripts`のwarningも実行有無の証拠にしない。lifecycle scriptは現在userの権限で動作し、prefixはsecurity sandboxではないため、scriptをreviewし、production credential/serviceを使わない使い捨て環境で実行する
 
 ```bash
