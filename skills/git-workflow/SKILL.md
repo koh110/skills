@@ -57,7 +57,7 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 ## Cleanup
 
 - 削除の直前に、tracked/untracked/ignored、worktree registration、HEAD、remote merge evidence、同branchを使う別worktreeの有無を確かめる。read-only snapshotだけを根拠に削除しない。
-- `git clean` や `git branch -D` をdefaultにしない。local branchは `git branch -d` だけを使い、失敗してもforceへ昇格しない。worktreeは可能なら `git worktree move` でquarantineしてから再確認してremoveする。
+- `git clean` や `git branch -D` をdefaultにしない。local branchは `git branch -d` だけを使い、失敗してもforceへ昇格しない。例外: rebase merge後はsource branchのSHAがtargetのancestorにならず、contentが完全に反映済みでも `-d` が拒否する。force昇格の前に `git diff <branch> <target> -- <対象path>` がempty（またはtree同価）であることを実測で確認する。worktreeは可能なら `git worktree move` でquarantineしてから再確認してremoveする。
 - `git worktree remove <target>`は削除対象外のcheckoutから実行し、cleanup後のread-backもそのcheckoutから行う。対象worktreeがshellのcurrent working directoryだとremove後にcwdが失われ、同じcommandの後続処理や検証が失敗する。
 - remote branchの削除と未merge PRのworktree削除は、明示されたworkflow(branch rollback計画を含む)でのみ行う。merge evidenceとcompletion evidenceを保存した後、作成したworktreeは放置せずremoveする。
 
