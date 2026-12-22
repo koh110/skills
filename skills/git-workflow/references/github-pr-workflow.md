@@ -43,6 +43,10 @@ CI failureの診断と修正（auto-fixの試行上限を含む）は [CI troubl
 - PRを新規作成する前に、同じfileを変更するopen PRを検索する。同じ問題を扱うPRがあれば作成せずに報告する
 - 長く止まっていたPRを再開またはmergeする前に、現在のbaseをlocalで取り込んでtestを実行する。古いheadで通ったCIと`mergeable`は、進んだbaseとの意味的な衝突を検出しない
 - PR baseが進み、候補の変更範囲に影響する場合は、親skillのbase/OID検証、rebaseまたはmerge、全local gate、再pushをやり直す。独立reviewが明示的に要求されている場合は、新しいcandidateでreviewもやり直す
+- 「ある変更がbaseに入っているか」に答える前に、remoteを取得し直し、remote default branchの内容とmerged/open PRの検索で確かめる。localのbranchやremote-tracking refは古い可能性があり、それだけを根拠に「入っていない」と断定しない
+- pushによって設計・scope・挙動の説明が変わる場合は、同じ作業の中でPRのtitleと本文を読み戻して更新する。古い説明のままのPRを残さない
+- review対応の途中でPRのscopeが当初の目的を超えて広がったら、pushを続ける前に、追加分を別PRへ分けるかをユーザーに確認する
+- review commentやreviewの回を参照するときは、通し番号ではなくcomment/reviewのIDかURLと対象commit SHAで指す。通し番号はcontextの要約をまたぐとずれる
 - `mergeable`、`mergeStateStatus`、CI、review、deployは別の状態として報告する。`pending`、`skipping`、`no checks reported`をPASSへ読み替えない
 
 ## 1. Creating or Updating a PR
