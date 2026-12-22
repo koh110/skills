@@ -52,6 +52,7 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 
 - protected/default branchへforce pushしない。通常のfast-forward pushにはforce optionを付けない。
 - history rewriteが許可された場合も、事前にremote OIDとrollback refを記録し、exact OIDの `--force-with-lease` を使う。lease rejectionをblind retryしない。
+- squash merge済みのcommitを含むbranchを新しいbaseへ載せ替えるときは、`git pull --rebase` ではなく `git rebase --onto <base> <旧tip>` を使うか、新しいbranchを切り直す。旧commitを再適用するとconflictが多発する。
 - push後はremote refを再取得し、expected HEADと一致することを確かめる。exit codeだけで反映を推測しない。
 
 ## Cleanup

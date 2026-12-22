@@ -34,6 +34,10 @@ detached HEADのままcommit/rebase/pushしません。
 
 「このPRの続きを進めて」という依頼では、そのPRとhead branchをtask制約として維持します。別branch/PRへの分割が必要なら、その変更自体をユーザーdecisionとして扱います。
 
+## Updating from base
+
+baseの変更を作業branchへ取り込むときは、mergeではなくrebaseを既定にします。ユーザーへ選択肢を示す場合もrebaseを既定にします。
+
 ## Commit signing
 
 commitが `error: gpg failed to sign the data` で失敗し、署名keyのlockが原因と判断できる場合は、`git commit --no-gpg-sign` で1回だけ再試行してよいです。成功した場合はunsigned commitであることを報告します。同じ再試行でも失敗する場合は原因を推測して繰り返しません。
