@@ -23,8 +23,8 @@ description: '新規機能やarchitectureの実装前に、materialな曖昧さ�
 
 ## Workflow
 
-1. **Known facts**: 依頼、既存コード、schema、関連docsから既に決まっていることを抽出する。
-2. **Investigate**: repository、currentな公式資料、SDK/type、利用可能な実データを調べ、自分で解消できる未決事項を閉じる。
+1. **Known facts**: 依頼、既存コード、schema、関連docsから既に決まっていることを抽出する。依頼の目的と、この変更がその目的に必要な理由を先に書く。目的に直接効かない前提整備から着手しない。
+2. **Investigate**: repository、currentな公式資料、SDK/type、利用可能な実データを調べ、自分で解消できる未決事項を閉じる。同じ要求を既に満たしている仕組み（platformのnative機能、organizationの共通基盤、他teamの運用）がrepositoryの外にないかも調べる。
 3. **Decision boundary**: reversibleな局所判断はassumptionとして明記できる。product/design/security/data semanticsなど、結果が長く残る複数案はユーザー決定として残す。
 4. **Canonical spec**: Inputs/Outputs、Data Model、Interface、Error Handling、Non-functional Requirements、Out of Scope、Acceptance Criteria、Assumptionsを文書化する。
 5. **Technical verification**: 外部service/API/runtime capabilityに依存する方式は、仕様へ固定する前に実現可能性を検証する。詳細は [references/technical-investigation.md](references/technical-investigation.md)。
@@ -40,6 +40,9 @@ description: '新規機能やarchitectureの実装前に、materialな曖昧さ�
 
 canonical specは少なくとも次を満たします。
 
+- [ ] 目的と、この変更がその目的に必要な理由がOverviewに書かれている
+- [ ] 新規に作るcomponentごとに、platformのnative機能と既存の運用では満たせない理由が記録されている
+- [ ] 起動trigger、発火頻度、複数回または同時に起動した場合の挙動、既存の実行経路との重複が確定している
 - [ ] 入力と出力が具体例付きで定義されている
 - [ ] 永続dataがある場合、data model/schemaが確定している
 - [ ] 技術stackとruntimeが確定している
