@@ -44,7 +44,7 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 
 - 削除・置換のcall site確認には `git grep --untracked` を使う。`git grep` だけでは未追跡fileを取りこぼす。ignore対象を黙って除外しない。
 - staged diffを見ずにcommitしない。automationで適用したcommitは、表示ではなく `HEAD^{tree}` と対象path集合でレビュー済み差分と照合する。
-- commit messageをfileで渡すときはtaskごとに新しいpathへ書き、書き込みの成功を確認してから `git commit -F` する。同名fileが残っていると書き込みだけが拒否され、後続のcommitは古い内容を使う。push前に `git log -1 --format=%B` を読み戻す。
+- commit messageやPR/Issue本文をfileで渡すときはtaskごとに新しいpathへ書き、書き込みの成功を確認してから、別の呼び出しで `git commit -F` や `--body-file` を使う。同名fileが残っていると書き込みだけが拒否され、後続の操作は古い内容を使う。push前に `git log -1 --format=%B`、本文の公開後はremoteの本文を読み戻す。
 - rebase後は、conflictがなくても新baseとの差分を確認し、typecheck/build/focused testなどの意味検証を通してからpushする。
 - conflictで意味判断が必要なら自動解決を続けない。機械的に解決した場合も `git diff --check`、conflict markerの検索、statusを確認する。`rebase --skip` をrecoveryのdefaultにしない。continuationで別errorが出たら状態を保存して止まる。
 - 署名failureを自動でunsigned commitへ変えない(可否はpolicy)。
