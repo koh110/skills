@@ -53,6 +53,7 @@ description: 'アプリケーション実装で、実装手段の選択、I/O、
 - データアクセス（SQL query / API call / file I/O）を件数 N に比例して繰り返す実装を避け、一括取得・一括書き込み（bulk操作・JOIN・IN句等）で件数に依存しない回数へ抑える。
 - 外部システムの実データ状態が原因調査の前提になる場合、コード差分やgit履歴だけで仮説を確定せず、利用可能なら実データまたはauthoritative responseを確認する。
 - project内のagent向けknowledgeは、特定agent用に内容を複製するのではなく、portableなsemantic coreとruntime adapterを分離する。
+- 共有queue/schedulerをhelper moduleへ抽出しただけで「共有」とみなさない。composition rootまで追い、実行時のinstance・state・submit policyを一層が所有し、各transportが同じport/instanceを使うことを確認する。adapterがdefault instanceを生成したり、別のsubmit pathがqueueを迂回したりすれば、共有の順序保証は成立しない。
 
 ## Generated Artifacts and Toolchain Boundaries
 
@@ -63,6 +64,7 @@ description: 'アプリケーション実装で、実装手段の選択、I/O、
 
 ## Telemetry and Privacy Contract
 
+- イベント名は実際のdomain event・subject・trigger semanticsを表し、発火元handlerのmodule名や配置だけからtransport/sourceを推定させない。複数transportの入力を受けるshared handlerでは、call site・state field・実ログを照合して命名し、rename前にconsumerと運用文書も検索する
 - user-facingのtelemetry/privacy説明を変更する場合は、表示文言を実装されたevent schemaへイベント単位で照合する。各eventの許可parameter、値の意味、送信条件を一覧化し、UIの説明が別eventのparameterまで送信するように読めないことを確認する
 - 自動収集型analytics SDK（GA4など）による自動収集と、診断・操作に紐づく明示的なevent送信を区別して説明する。未送信の情報を送信すると読める表現や、送信される情報を過小申告する表現を残さない
 - schema/API/実装側でparameterのキー集合を取得できる場合は、テストでeventごとのキー集合をexactに検証する。文言だけのテストにせず、実装契約の変更を検出できるようにする

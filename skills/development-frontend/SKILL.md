@@ -46,6 +46,7 @@ description: 'TRIGGER when: creating or editing .tsx/.jsx/.css/.scss files, crea
   - 例外2: プロジェクトの react バージョンが Activity 未対応（< 19.2）の場合は条件付きレンダリングを使う（存在しない API を import して build を壊さない）
 - コンポーネントをArray.prototype.mapで描画する場合のcallback関数は必ず `{}`, `return` を用いて記述する
 - client sideでのformはreact-hook-formを利用する
+- React Native の `multiline` TextInput で `blurOnSubmit` を使う場合、Enter-to-submit はデスクトップ（物理キーボード前提）だけで有効にする。iOS/Android のソフトウェアキーボードの Return は Shift 修飾を持たず、`blurOnSubmit` が truthy だと常に送信扱いになり改行できない。`Platform.OS === "web"` でゲートし、ネイティブモバイルは Discord 同様に Return=常に改行・送信は専用ボタンのみとする
 - componentのresetは対象コンポーネントのkeyを変更して行う
 
 ## React Hook Form Guidelines
