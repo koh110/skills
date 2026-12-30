@@ -17,6 +17,7 @@ CI auto-fixの試行は最大3回までとし、解消しなければユーザ�
 
 **Local verification:**
 - Run the exact CI scanner command from an isolated PR worktree/checkout that matches the CI tree.
+- For containerized Gitleaks runs from a linked worktree, make its Git metadata and common directory visible read-only or use a standalone checkout. Mounting only the worktree can leave its `.git` pointer dangling inside the container and produce a successful zero-commit scan; require output reporting at least one commit scanned before accepting “no leaks found.”
 - Before running a repository-wide glob such as `**/*` from a primary checkout, check whether `.worktree/` contains sibling worktrees. Some scanners include those local files and produce unrelated findings; isolate the run rather than converting local contamination into a committed ignore rule.
 
 ## AWS OIDC token validation vs. IAM authorization
