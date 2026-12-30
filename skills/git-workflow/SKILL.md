@@ -54,6 +54,7 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 - protected/default branchへforce pushしない。通常のfast-forward pushにはforce optionを付けない。
 - history rewriteが許可された場合も、事前にremote OIDとrollback refを記録し、exact OIDの `--force-with-lease` を使う。lease rejectionをblind retryしない。
 - squash merge済みのcommitを含むbranchを新しいbaseへ載せ替えるときは、`git pull --rebase` ではなく `git rebase --onto <base> <旧tip>` を使うか、新しいbranchを切り直す。旧commitを再適用するとconflictが多発する。
+- 子PRを親branchへ順にmergeしたあと親PRをdefault branchへ載せるとき、子PRのheadはrebaseのcopyになるため親PRのheadはdefaultのancestorにならない。push前に別worktreeで親PRのcommit群をdefaultへrebaseするrehearsalを行い、統合前の親PRのtreeとrebase後のtreeの一致・author/subjectの一致・全gateを通してから、defaultのOIDが動いていないことを確認してから exact OIDのleaseでpushする。rebase merge後のsource branchの `-d` 拒否は、tree同価の実測が済んだ場合に限り force 昇格してよい（`Cleanup` の例外と同じ条件）。
 - push後はremote refを再取得し、expected HEADと一致することを確かめる。exit codeだけで反映を推測しない。
 
 ## Cleanup
