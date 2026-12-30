@@ -43,6 +43,7 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 ## Verify meaning, not just Git success
 
 - 削除・置換のcall site確認には `git grep --untracked` を使う。`git grep` だけでは未追跡fileを取りこぼす。ignore対象を黙って除外しない。
+- `git grep` のpathspecは、wildcardを含むとpath全体と照合される。`'packages/*/src'` は配下のfileに一致せず、errorも出さずに0件になる。`'packages/*/src/*'` のように末尾まで書き、0件のときは、あるはずの語が同じ指定で見つかることを確かめる。
 - staged diffを見ずにcommitしない。automationで適用したcommitは、表示ではなく `HEAD^{tree}` と対象path集合でレビュー済み差分と照合する。
 - commit messageやPR/Issue本文をfileで渡すときはtaskごとに新しいpathへ書き、書き込みの成功を確認してから、別の呼び出しで `git commit -F` や `--body-file` を使う。同名fileが残っていると書き込みだけが拒否され、後続の操作は古い内容を使う。push前に `git log -1 --format=%B`、本文の公開後はremoteの本文を読み戻す。
 - rebase後は、conflictがなくても新baseとの差分を確認し、typecheck/build/focused testなどの意味検証を通してからpushする。
@@ -60,6 +61,7 @@ root checkoutの利用可否、worktreeの要否と置き場所、branch naming�
 ## Cleanup
 
 - 削除の直前に、tracked/untracked/ignored、worktree registration、HEAD、remote merge evidence、同branchを使う別worktreeの有無を確かめる。read-only snapshotだけを根拠に削除しない。
+- 変更が残るworktreeを `git reset --hard` や強制removeで片付ける前に、`git stash create` が返すcommitを `git update-ref refs/backup/<task> <SHA>` で記録する。作業treeもstash listも変えずに、staged（`<SHA>^2`）と未stageの両方を残せる。記録が無いと、stagedの内容はblobとして残っても、どのpathの版だったかはindexと一緒に失われ、後から復元を確かめられない。未追跡fileは含まれず、conflict中は失敗し、変更が無ければ空を返すので、SHAが返ったことを確かめてから記録する。
 - `git clean` や `git branch -D` をdefaultにしない。local branchは `git branch -d` だけを使い、失敗してもforceへ昇格しない。例外: rebase merge後はsource branchのSHAがtargetのancestorにならず、contentが完全に反映済みでも `-d` が拒否する。force昇格の前に `git diff <branch> <target> -- <対象path>` がempty（またはtree同価）であることを実測で確認する。worktreeは可能なら `git worktree move` でquarantineしてから再確認してremoveする。
 - `git worktree remove <target>`は削除対象外のcheckoutから実行し、cleanup後のread-backもそのcheckoutから行う。対象worktreeがshellのcurrent working directoryだとremove後にcwdが失われ、同じcommandの後続処理や検証が失敗する。
 - remote branchの削除と未merge PRのworktree削除は、明示されたworkflow(branch rollback計画を含む)でのみ行う。merge evidenceとcompletion evidenceを保存した後、作成したworktreeは放置せずremoveする。
