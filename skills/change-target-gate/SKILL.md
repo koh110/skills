@@ -48,6 +48,7 @@ PRのtarget/base branchを先に確定し、作業branchは必ずそのtarget br
 4. `verify`でrepository remote、policy、base、manifest、actual diffを検証する。
    - `verify`は指定baseからcandidate全体までの変更pathを検証する。既存PRの更新では直近commitやstaged差分だけでなく、baseからPR headまでの全pathをmanifestへ含める。
    - rename・移動・旧ファイル削除を伴う移行では、旧pathの削除を見落とさないよう`verify`はrename検出を無効にして旧pathと新pathを別々のchanged pathとして返す。両方をmanifestへ書き、baseに存在する旧pathはcandidateで削除されていても`patch`、baseに存在しない新pathは`create`とし、実際のchanged path一覧と照合する。
+   - 公開済みPRでbaseだけが進み、headを履歴書き換えなしで更新する場合、`verify`の`git diff --name-only <base>`は新baseだけの変更も逆向きのcandidate差分として列挙する。PR作成時に確認したbase OIDを`manifest.base`と`--base`へ固定し、そのOIDが現在のbaseとcandidate headの両方の祖先であることを確かめてscopeを検証する。さらに現在のremote base OIDとPRのbase branchを読み直し、base側とcandidate側のchanged pathを比較する。重なるpathがあればbaseを取り込んでgateをやり直す。重ならなくても現在のbaseとのmerge treeを作ってtestを実行し、古いbaseでのCI passを現在のmerge treeのCI passとして扱わない。
 5. `verify`が成功するまで、push・PR作成・外部repositoryへのfeedbackを行わない。
 6. PR作成後は、PRのowner/repository、base、head、commit SHA、changed files、stateを再確認する。
 
